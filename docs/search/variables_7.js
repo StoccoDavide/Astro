@@ -10,5 +10,7 @@ var searchData=
   ['identity_5fmat7_7',['IDENTITY_MAT7',['../namespace_astro.html#aee10d7a439c44f95584776cfc2733887',1,'Astro']]],
   ['identity_5fmat8_8',['IDENTITY_MAT8',['../namespace_astro.html#ac8f777aadf0178448368d623e17a4e5b',1,'Astro']]],
   ['identity_5fmat9_9',['IDENTITY_MAT9',['../namespace_astro.html#aaec84221862907a0c4f9a2a4cf483b94',1,'Astro']]],
-  ['infty_10',['INFTY',['../namespace_astro.html#ac63cdbbd67e7a389a3ff201b10998091',1,'Astro']]]
+  ['inclination_10',['inclination',['../struct_astro_1_1_formation_1_1_reference_orbit.html#aa44ddb843903e30d03b6021aa43579f9',1,'Astro::Formation::ReferenceOrbit']]],
+  ['infty_11',['INFTY',['../namespace_astro.html#ac63cdbbd67e7a389a3ff201b10998091',1,'Astro']]],
+  ['invariants_12',['INVARIANTS',['../struct_astro_1_1_dynamics_1_1_traits.html#a2019ba71484a693d508b10d0da9d547c',1,'Astro::Dynamics::Traits::INVARIANTS'],['../class_astro_1_1_formation_1_1_model.html#afff7d38cc751533e3ef7c8b76185cb43',1,'Astro::Formation::Model::INVARIANTS']]]
 ];

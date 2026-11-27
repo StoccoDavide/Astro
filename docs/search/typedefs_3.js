@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['factor_0',['Factor',['../namespace_astro.html#a9edc63f653780ccd2824d6b634c405dc',1,'Astro']]]
+  ['equinoctial_0',['Equinoctial',['../class_astro_1_1_orbit.html#a1033d73f1cf1191c79751cbadf3d5be5',1,'Astro::Orbit']]]
 ];

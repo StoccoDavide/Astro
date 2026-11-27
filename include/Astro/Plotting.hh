@@ -1,7 +1,7 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *\
  * Copyright (c) 2025, Davide Stocco and Enrico Bertolazzi.                  *
  *                                                                           *
- * The Astro project is distributed under the GNU GPLv3.                     *
+ * The Astro project is distributed under the BSD 2-Clause License.         *
  *                                                                           *
  * Davide Stocco                                           Enrico Bertolazzi *
  * University of Trento                                 University of Trento *
@@ -16,7 +16,7 @@
 #define ASTRO_PLOTTING_HH
 
 #include "Astro.hh"
-#include "Astro/Orbit.hh"
+#include "Astro/Body.hh"
 
 // ROOT library
 #include <TApplication.h>
@@ -48,7 +48,7 @@ namespace Astro
     * \return A TObjArray containing the drawn axes.
     * \note The function creates a new TObjArray containing the drawn axes, which can be stored or deleted later.
     */
-    TObjArray* DrawAxes(Vector3 const & origin, Rotation const & rotation, Real const length = 1.0,
+    inline TObjArray* DrawAxes(Vector3 const & origin, Rotation const & rotation, Real const length = 1.0,
       Real const line_width = 1.0)
     {
       TObjArray* arrows = new TObjArray();
@@ -94,7 +94,7 @@ namespace Astro
     * \param[in] line_width The width of the lines.
     * \return A TObjArray containing the drawn axes.
     */
-    TObjArray* DrawAbsoluteAxes(Real const length = 1.0, Real const line_width = 1) {
+    inline TObjArray* DrawAbsoluteAxes(Real const length = 1.0, Real const line_width = 1) {
       return DrawAxes(ZEROS_VEC3, IDENTITY_MAT3, length, line_width);
     }
 
@@ -107,7 +107,7 @@ namespace Astro
     * \param[in] line_width The width of the lines.
     * \return A TObjArray containing the drawn axes.
     */
-    TObjArray* DrawOrbitalPlaneAxes(Orbit const & orbit, Real length = 1.0, Real line_width = 1.0) {
+    inline TObjArray* DrawOrbitalPlaneAxes(Orbit const & orbit, Real length = 1.0, Real line_width = 1.0) {
       // Get the orbital plane rotation matrix
       Rotation rotation{orbit.keplerian_to_reference()};
 
@@ -122,7 +122,7 @@ namespace Astro
     *
     * \param[in] trace The \f$ 3 \times N \f$ array of cartesian coordinates representing the orbit trace.
     */
-    TPolyLine3D* DrawTrace(Eigen::Matrix<Real, 3, Eigen::Dynamic> const & trace) {
+    inline TPolyLine3D* DrawTrace(Eigen::Matrix<Real, 3, Eigen::Dynamic> const & trace) {
       TPolyLine3D* poly_line = new TPolyLine3D(trace.cols());
       for (int k = 0; k < trace.cols(); ++k) {
         poly_line->SetPoint(k, trace(0, k), trace(1, k), trace(2, k));
@@ -139,7 +139,7 @@ namespace Astro
     *
     * \param[in] orbit The astronomical body whose orbit is to be plotted.
     */
-    TPolyLine3D* DrawTrace(Orbit const & orbit, Integer num_points = 360) {
+    inline TPolyLine3D* DrawTrace(Orbit const & orbit, Integer num_points = 360) {
 
       // Extract orbital elements
       Real a{orbit.keplerian().a};
@@ -199,7 +199,7 @@ namespace Astro
     * \param[in] size The size of the marker.
     * \return A TPolyMarker3D pointer to the drawn marker.
     */
-    TPolyMarker3D* DrawMarker(Vector3 const & position, Color_t color, Real const size = 1.0) {
+    inline TPolyMarker3D* DrawMarker(Vector3 const & position, Color_t color, Real const size = 1.0) {
       TPolyMarker3D* marker = new TPolyMarker3D(1);
       marker->SetPoint(0, position.x(), position.y(), position.z());
       marker->SetMarkerColor(color);
@@ -218,7 +218,7 @@ namespace Astro
     * \param[in] size The size of the marker.
     * \return A TPolyMarker3D pointer to the drawn marker.
     */
-    TPolyMarker3D* DrawMarker(Body const & body, Color_t const color, Real const size = 1.0) {
+    inline TPolyMarker3D* DrawMarker(Body const & body, Color_t const color, Real const size = 1.0) {
       return DrawMarker(body.orbit().cartesian().r, color, size);
     }
 
@@ -232,7 +232,7 @@ namespace Astro
     * \param[in] line_width The width of the lines.
     * \return A TGeoVolume pointer to the drawn sphere.
     */
-    TGeoVolume* DrawSphere(Vector3 const & position, Real const radius, Color_t const color, Real const line_width) {
+    inline TGeoVolume* DrawSphere(Vector3 const & position, Real const radius, Color_t const color, Real const line_width) {
       static TGeoManager* geom = nullptr;
 
       // Create TGeoManager only once
@@ -279,7 +279,7 @@ namespace Astro
     * \param[in] line_width The width of the lines.
     * \return A TGeoVolume pointer to the drawn sphere.
     */
-    TGeoVolume* DrawSphere(Body const & body, Color_t const color, Real const line_width = 1.0) {
+    inline TGeoVolume* DrawSphere(Body const & body, Color_t const color, Real const line_width = 1.0) {
       return DrawSphere(body.orbit().cartesian().r, body.radius(), color, line_width);
     }
 

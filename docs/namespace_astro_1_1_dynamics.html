@@ -1,0 +1,624 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<!-- BEGIN opengraph metadata -->
+<meta property="og:title" content="Doxygen Awesome" />
+<meta property="og:image" content="https://repository-images.githubusercontent.com/348492097/4f16df80-88fb-11eb-9d31-4015ff22c452" />
+<meta property="og:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
+<meta property="og:url" content="https://jothepro.github.io/doxygen-awesome-css/" />
+<!-- END opengraph metadata -->
+<!-- BEGIN twitter metadata -->
+<meta name="twitter:image:src" content="https://repository-images.githubusercontent.com/348492097/4f16df80-88fb-11eb-9d31-4015ff22c452" />
+<meta name="twitter:title" content="Doxygen Awesome" />
+<meta name="twitter:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
+<!-- END twitter metadata -->
+<title>Astro: Astro::Dynamics Namespace Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<link rel="icon" type="image/svg+xml" href="logo.png"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-darkmode-toggle.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="toggle-alternative-theme.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+    DoxygenAwesomeDarkModeToggle.init()
+    DoxygenAwesomeParagraphLink.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeTabs.init()
+</script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/x-mathjax-config">
+MathJax.Hub.Config({
+  extensions: ["tex2jax.js"],
+  jax: ["input/TeX","output/HTML-CSS"],
+});
+</script>
+<script type="text/javascript" async="async" src="https://cdn.jsdelivr.net/npm/mathjax@2/MathJax.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="custom.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-awesome-sidebar-only.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-awesome-sidebar-only-darkmode-toggle.css" rel="stylesheet" type="text/css"/>
+<link href="custom-alternative.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<!-- https://tholman.com/github-corners/ -->
+<a href="https://github.com/StoccoDavide/Astro" class="github-corner" title="View source on GitHub" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 250 250" width="40" height="40" style="position: absolute; top: 0; border: 0; right: 0; z-index: 99;" aria-hidden="true">
+    <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a><style>.github-corner:hover .octo-arm{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}@media (max-width:500px){.github-corner:hover .octo-arm{animation:none}.github-corner .octo-arm{animation:octocat-wave 560ms ease-in-out}}</style>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr style="height: 56px;">
+  <td id="projectlogo"><img alt="Logo" src="logo.svg"/></td>
+  <td id="projectalign" style="padding-left: 0.5em;">
+   <div id="projectname">Astro
+   &#160;<span id="projectnumber">0.0.0</span>
+   </div>
+   <div id="projectbrief">A C++ library for space dynamics</div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- Generated by Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('namespace_astro_1_1_dynamics.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">Astro::Dynamics Namespace Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>Scalar-generic equations of motion of a body orbiting a point mass, perturbed by an acceleration given in the radial-transverse-normal (RTN) frame.  
+<a href="#details">More...</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:Traits" id="r_Traits"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Traits</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Properties of the orbit coordinates.  <a href="struct_astro_1_1_dynamics_1_1_traits.html#details">More...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
+Typedefs</h2></td></tr>
+<tr class="memitem:a7267cd61ed559567bbbc7c68b713f208" id="r_a7267cd61ed559567bbbc7c68b713f208"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </td></tr>
+<tr class="memitem:a7267cd61ed559567bbbc7c68b713f208 template"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a> = <a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt;T, <a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Traits</a>&lt;C&gt;::SIZE&gt;</td></tr>
+<tr class="memitem:ad312773ca0f146877e5c8f215998a403" id="r_ad312773ca0f146877e5c8f215998a403"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </td></tr>
+<tr class="memitem:ad312773ca0f146877e5c8f215998a403 template"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ad312773ca0f146877e5c8f215998a403">Invariants</a> = <a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt;T, <a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Traits</a>&lt;C&gt;::INVARIANTS&gt;</td></tr>
+<tr class="memitem:ab57e2675c3a5b443045c981f8a6e17ae" id="r_ab57e2675c3a5b443045c981f8a6e17ae"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:ab57e2675c3a5b443045c981f8a6e17ae template"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ab57e2675c3a5b443045c981f8a6e17ae">Vector8T</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a82806dafa4724e286b6df90728efd568" id="r_a82806dafa4724e286b6df90728efd568"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:a82806dafa4724e286b6df90728efd568 template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a82806dafa4724e286b6df90728efd568">cartesian_eom</a> (<a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; const &amp;x, <a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;a, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:ab28beb9e1b8d149aa2049b724c5bd9c1" id="r_ab28beb9e1b8d149aa2049b724c5bd9c1"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:ab28beb9e1b8d149aa2049b724c5bd9c1 template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ab28beb9e1b8d149aa2049b724c5bd9c1">keplerian_eom</a> (<a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; const &amp;x, <a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;a, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:a0d62ca3236a8f163f4f8e84b367c8381" id="r_a0d62ca3236a8f163f4f8e84b367c8381"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:a0d62ca3236a8f163f4f8e84b367c8381 template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a0d62ca3236a8f163f4f8e84b367c8381">equinoctial_eom</a> (<a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; const &amp;x, <a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;a, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:a1efd0e6c46fa59a80519c2ba675d2b3d" id="r_a1efd0e6c46fa59a80519c2ba675d2b3d"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:a1efd0e6c46fa59a80519c2ba675d2b3d template"><td class="memItemLeft"><a class="el" href="namespace_astro_1_1_conversions.html#ab57e2675c3a5b443045c981f8a6e17ae">Vector8T</a>&lt; T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a1efd0e6c46fa59a80519c2ba675d2b3d">quaternionic_eom</a> (<a class="el" href="namespace_astro_1_1_conversions.html#ab57e2675c3a5b443045c981f8a6e17ae">Vector8T</a>&lt; T &gt; const &amp;x, <a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;a, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:a0321588f6a456e73bed776cac863340a" id="r_a0321588f6a456e73bed776cac863340a"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </td></tr>
+<tr class="memitem:a0321588f6a456e73bed776cac863340a template"><td class="memItemLeft"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a0321588f6a456e73bed776cac863340a">eom</a> (<a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; const &amp;x, <a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;a, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:aa542f5fe711b06a6380fd8643346a1ea" id="r_aa542f5fe711b06a6380fd8643346a1ea"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </td></tr>
+<tr class="memitem:aa542f5fe711b06a6380fd8643346a1ea template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#aa542f5fe711b06a6380fd8643346a1ea">to_cartesian</a> (<a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; const &amp;x, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:a6a1ff744a96652b4c7614f78b74a75b2" id="r_a6a1ff744a96652b4c7614f78b74a75b2"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C&gt; </td></tr>
+<tr class="memitem:a6a1ff744a96652b4c7614f78b74a75b2 template"><td class="memItemLeft"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a6a1ff744a96652b4c7614f78b74a75b2">from_cartesian</a> (<a class="el" href="namespace_astro.html#a7b0198756f8bd16a3ce62d192a1611fa">Vector6</a> const &amp;cart, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const mu)</td></tr>
+<tr class="memitem:a9ec945e22fb430bf147ffedac1095d55" id="r_a9ec945e22fb430bf147ffedac1095d55"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </td></tr>
+<tr class="memitem:a9ec945e22fb430bf147ffedac1095d55 template"><td class="memItemLeft"><a class="el" href="#ad312773ca0f146877e5c8f215998a403">Invariants</a>&lt; C, T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a9ec945e22fb430bf147ffedac1095d55">invariants</a> (<a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; const &amp;x)</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>The perturbing acceleration \( \mathbf{a} = [a_r, a_t, a_n]^\top \) (e.g., the thrust divided by the mass) is always expressed in the RTN frame of the current state (see <a class="el" href="namespace_astro_1_1_conversions.html#a41e2207ddb5c67dbd6459890d1754bef">Conversions::rtn_frame()</a>). The states are ordered as in the <a class="el" href="namespace_astro_1_1_conversions.html" title="Scalar-generic conversions between orbital coordinates (state vectors).">Astro::Conversions</a> namespace, except for the Keplerian elements, which use the mean anomaly \( M \) instead of the true anomaly. All the functions are templated on the scalar type <code>T</code> and free of data-dependent branches, so that they can be differentiated exactly by an automatic differentiation tool. </p>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>
+<a id="ad312773ca0f146877e5c8f215998a403" name="ad312773ca0f146877e5c8f215998a403"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad312773ca0f146877e5c8f215998a403">&#9670;&#160;</a></span>Invariants</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#ad312773ca0f146877e5c8f215998a403">Astro::Dynamics::Invariants</a> = <a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt;T, <a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Traits</a>&lt;C&gt;::INVARIANTS&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p><a class="el" href="#ad312773ca0f146877e5c8f215998a403">Invariants</a> vector of the coordinates C, with scalar type T. </p>
+
+</div>
+</div>
+<a id="a7267cd61ed559567bbbc7c68b713f208" name="a7267cd61ed559567bbbc7c68b713f208"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7267cd61ed559567bbbc7c68b713f208">&#9670;&#160;</a></span>State</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">Astro::Dynamics::State</a> = <a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt;T, <a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Traits</a>&lt;C&gt;::SIZE&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a> vector of the coordinates C, with scalar type T. </p>
+
+</div>
+</div>
+<a id="ab57e2675c3a5b443045c981f8a6e17ae" name="ab57e2675c3a5b443045c981f8a6e17ae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab57e2675c3a5b443045c981f8a6e17ae">&#9670;&#160;</a></span>Vector8T</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="namespace_astro_1_1_conversions.html#ab57e2675c3a5b443045c981f8a6e17ae">Astro::Conversions::Vector8T</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>\( 8 \times 1 \) vector of scalar type T. </p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
+<a id="a82806dafa4724e286b6df90728efd568" name="a82806dafa4724e286b6df90728efd568"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82806dafa4724e286b6df90728efd568">&#9670;&#160;</a></span>cartesian_eom()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; Astro::Dynamics::cartesian_eom </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Compute the Cartesian equations of motion \( \dot{\mathbf{r}} = \mathbf{v} \), \( \dot{\mathbf{v}} = -\mu\mathbf{r}/r^3 + \mathbf{R}_{RTN}\mathbf{a} \). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The Cartesian state \( [\mathbf{r}; \mathbf{v}] \). </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>The perturbing acceleration in the RTN frame. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The time derivative of the state. </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a0321588f6a456e73bed776cac863340a" name="a0321588f6a456e73bed776cac863340a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0321588f6a456e73bed776cac863340a">&#9670;&#160;</a></span>eom()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; Astro::Dynamics::eom </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Compute the equations of motion in the given coordinates. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The state. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>The perturbing acceleration in the RTN frame. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The time derivative of the state. </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">C</td><td>The coordinates. </td></tr>
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a0d62ca3236a8f163f4f8e84b367c8381" name="a0d62ca3236a8f163f4f8e84b367c8381"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0d62ca3236a8f163f4f8e84b367c8381">&#9670;&#160;</a></span>equinoctial_eom()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; Astro::Dynamics::equinoctial_eom </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Compute the Gauss variational equations of the (posigrade) modified equinoctial elements \( [p, f, g, h, k, L]^\top \), with \( w = 1 + f\cos L + g\sin L \),  \( s^2 = 1 + h^2 +
+k^2 \), and \( \chi = h\sin L - k\cos L \):          </p><p class="formulaDsp">
+\[\begin{array}{ll}
+\dot{p} = 2\sqrt{p/\mu}\,(p/w)\,a_t, &amp;
+\dot{f} = \sqrt{p/\mu}\left(a_r\sin L + ((w + 1)\cos L + f)a_t/w - g\chi a_n/w\right), \\
+\dot{h} = \sqrt{p/\mu}\,s^2\cos L\,a_n/(2w), &amp;
+\dot{g} = \sqrt{p/\mu}\left(-a_r\cos L + ((w + 1)\sin L + g)a_t/w + f\chi a_n/w\right), \\
+\dot{k} = \sqrt{p/\mu}\,s^2\sin L\,a_n/(2w), &amp;
+\dot{L} = \sqrt{\mu p}\,(w/p)^2 + \sqrt{p/\mu}\,\chi a_n/w \text{.}
+\end{array}
+\]
+</p>
+ <dl class="section warning"><dt>Warning</dt><dd>The equations are singular for \( i = \pi \). </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Refer to M. J. H. Walker, B. Ireland, and J. Owens, <em>"A set of modified equinoctial orbit
+elements"</em>, Celestial Mechanics, Vol. 36, 1985 (and its 1986 erratum). </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The equinoctial state. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>The perturbing acceleration in the RTN frame. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The time derivative of the state. </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a6a1ff744a96652b4c7614f78b74a75b2" name="a6a1ff744a96652b4c7614f78b74a75b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a1ff744a96652b4c7614f78b74a75b2">&#9670;&#160;</a></span>from_cartesian()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> &gt; Astro::Dynamics::from_cartesian </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a7b0198756f8bd16a3ce62d192a1611fa">Vector6</a> const &amp;</td>          <td class="paramname"><span class="paramname"><em>cart</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Convert a Cartesian state to the given coordinates (the equinoctial elements are posigrade). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">cart</td><td>The Cartesian state \( [\mathbf{r}; \mathbf{v}] \). </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The state in the given coordinates. </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">C</td><td>The coordinates. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a9ec945e22fb430bf147ffedac1095d55" name="a9ec945e22fb430bf147ffedac1095d55"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9ec945e22fb430bf147ffedac1095d55">&#9670;&#160;</a></span>invariants()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#ad312773ca0f146877e5c8f215998a403">Invariants</a>&lt; C, T &gt; Astro::Dynamics::invariants </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Evaluate the invariants of the state in the given coordinates, <em>i.e.</em>,  \( \|\mathbf{q}\|^2 - 1
+\) for the quaternionic elements (none for the other coordinates). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The state. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The invariants (zero on the admissible states). </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">C</td><td>The coordinates. </td></tr>
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ab28beb9e1b8d149aa2049b724c5bd9c1" name="ab28beb9e1b8d149aa2049b724c5bd9c1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab28beb9e1b8d149aa2049b724c5bd9c1">&#9670;&#160;</a></span>keplerian_eom()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; Astro::Dynamics::keplerian_eom </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Compute the Gauss variational equations of the Keplerian elements \( [a, e, i, \Omega, \omega, M]^\top \) (with the mean anomaly \( M \)). </p><dl class="section warning"><dt>Warning</dt><dd>The equations are singular for circular ( \( e = 0 \)) and equatorial (  \( i = 0, \pi
+\)) orbits: prefer the equinoctial or the quaternionic elements in these cases. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Refer to R. H. Battin, <em>"An Introduction to the Mathematics and Methods of
+Astrodynamics"</em>, AIAA Education Series, 1999, Section 10.3. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The Keplerian state. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>The perturbing acceleration in the RTN frame. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The time derivative of the state. </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a1efd0e6c46fa59a80519c2ba675d2b3d" name="a1efd0e6c46fa59a80519c2ba675d2b3d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1efd0e6c46fa59a80519c2ba675d2b3d">&#9670;&#160;</a></span>quaternionic_eom()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro_1_1_conversions.html#ab57e2675c3a5b443045c981f8a6e17ae">Vector8T</a>&lt; T &gt; Astro::Dynamics::quaternionic_eom </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro_1_1_conversions.html#ab57e2675c3a5b443045c981f8a6e17ae">Vector8T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a0d10cf36afd438dc08bdd3cf1285626c">Vector3T</a>&lt; T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Compute the equations of motion of the quaternionic elements  \( [p, f, g, \mathbf{q},
+\theta]^\top \) (see <a class="el" href="namespace_astro_1_1_conversions.html" title="Scalar-generic conversions between orbital coordinates (state vectors).">Astro::Conversions</a>). The in-plane elements obey the planar equinoctial equations (in the ideal frame the out-of-plane acceleration produces no twist), while the ideal frame rotates about the radial direction  \( \hat{\mathbf{r}}_I = [\cos\theta, \sin\theta, 0]^\top
+\) with angular velocity \( \boldsymbol{\omega}_I = (r a_n/h)\,\hat{\mathbf{r}}_I \):         </p><p class="formulaDsp">
+\[\begin{array}{ll}
+\dot{p} = 2\sqrt{p/\mu}\,(p/w)\,a_t, &amp;
+\dot{\mathbf{q}} = \frac{1}{2}\,\mathbf{q} \otimes [0; \boldsymbol{\omega}_I], \\
+\dot{f} = \sqrt{p/\mu}\left(a_r\sin\theta + ((w + 1)\cos\theta + f)a_t/w\right), &amp;
+\dot{\theta} = \sqrt{\mu p}\,(w/p)^2, \\
+\dot{g} = \sqrt{p/\mu}\left(-a_r\cos\theta + ((w + 1)\sin\theta + g)a_t/w\right), &amp;
+\end{array}
+\]
+</p>
+<p> with \( w = 1 + f\cos\theta + g\sin\theta \), \( r = p/w \), and \( h = \sqrt{\mu p} \). The equations are nonsingular for any inclination and eccentricity \( e &lt; 1 \), and they preserve the norm of the quaternion. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The quaternionic state. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">a</td><td>The perturbing acceleration in the RTN frame. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The time derivative of the state. </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="aa542f5fe711b06a6380fd8643346a1ea" name="aa542f5fe711b06a6380fd8643346a1ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa542f5fe711b06a6380fd8643346a1ea">&#9670;&#160;</a></span>to_cartesian()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, typename T&gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; Astro::Dynamics::to_cartesian </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#a7267cd61ed559567bbbc7c68b713f208">State</a>&lt; C, T &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>mu</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Convert a state in the given coordinates to the Cartesian state. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The state. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The Cartesian state \( [\mathbf{r}; \mathbf{v}] \). </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">C</td><td>The coordinates. </td></tr>
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="namespace_astro.html">Astro</a></li><li class="navelem"><a href="namespace_astro_1_1_dynamics.html">Dynamics</a></li>
+    <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

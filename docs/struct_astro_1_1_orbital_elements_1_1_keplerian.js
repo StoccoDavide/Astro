@@ -14,7 +14,7 @@ var struct_astro_1_1_orbital_elements_1_1_keplerian =
     [ "p", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#a5855c253b86e36c15d13704335dc2cac", null ],
     [ "reset", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#a67f48e49079ce361f28c2f2e8bf044b9", null ],
     [ "sanity_check", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#afbbcef6e11f669a37bf118cc6a6c8e24", null ],
-    [ "u", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#afc2bb38d83a9bedce995a59aa51a9c92", null ],
+    [ "varpi", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#a06cf1d35ca5962ad835ff1f6f3fdaff7", null ],
     [ "vector", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#a59efefb14a9b5d883f108df6e822c626", null ],
     [ "a", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#ae274708901536058bd254a79d8e0fbbf", null ],
     [ "e", "struct_astro_1_1_orbital_elements_1_1_keplerian.html#a9dfc26a7411f2ff51d299b0b11842780", null ],

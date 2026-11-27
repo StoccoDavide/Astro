@@ -1,7 +1,7 @@
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *\
  * Copyright (c) 2025, Davide Stocco and Enrico Bertolazzi.                                      *
  *                                                                                               *
- * The Astro project is distributed under the GNU GPLv3.                                         *
+ * The Astro project is distributed under the BSD 2-Clause License.                              *
  *                                                                                               *
  * Davide Stocco                                                               Enrico Bertolazzi *
  * University of Trento                                                     University of Trento *
@@ -14,18 +14,19 @@
 #define INCLUDE_ASTRO_HH
 
 // C++ standard libraries
-#include <iostream>
-#include <tuple>
-#include <string>
+#include <algorithm>
 #include <cmath>
+#include <iostream>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <tuple>
+#include <vector>
 
 // Eigen library
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
-
-// AutoDiff library
-//#include <autodiff/forward/real.hpp>
-//#include <autodiff/forward/real/eigen.hpp>
 
 // Print Astro errors
 #ifndef ASTRO_ERROR
@@ -107,6 +108,20 @@ namespace Astro
 
   using VectorX = Eigen::Vector<Real, Eigen::Dynamic>;                 /**< \f$ N \times 1 \f$ vector of Real number type (column vector). */
   using MatrixX = Eigen::Matrix<Real, Eigen::Dynamic, Eigen::Dynamic>; /**< \f$ N \times N \f$ matrix of Real number type. */
+
+  /**
+  * \brief Scalar-generic fixed-size vector and matrix types.
+  *
+  * The templated kernels of the library (conversions between coordinates, equations of motion,
+  * formation constraints) are written once for a generic scalar type \c T, so that they can be
+  * evaluated both with \c Real numbers and with automatic differentiation scalars (e.g.,
+  * \c CppAD::AD<Real>), which provide their exact derivatives.
+  */
+  template <typename T, Integer N> using VectorT = Eigen::Matrix<T, N, 1>;
+  template <typename T, Integer R, Integer C> using MatrixT = Eigen::Matrix<T, R, C>;
+  template <typename T> using Vector3T = VectorT<T, 3>; /**< \f$ 3 \times 1 \f$ vector of scalar type T. */
+  template <typename T> using Vector6T = VectorT<T, 6>; /**< \f$ 6 \times 1 \f$ vector of scalar type T. */
+  template <typename T> using Matrix3T = MatrixT<T, 3, 3>; /**< \f$ 3 \times 3 \f$ matrix of scalar type T. */
 
   using Rotation   = Eigen::Matrix<Real, 3, 3>;                /**< 3D rotation matrix type. */
   using Quaternion = Eigen::Quaternion<Real>;                  /**< 3D quaternion type. */
@@ -218,7 +233,7 @@ namespace Astro
   * Print Astro library information on a string.
   * \return A string with the Astro library information.
   */
-  std::string Info() {
+  inline std::string Info() {
     std::ostringstream os;
     os
       << "* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *" << std::endl
@@ -237,7 +252,7 @@ namespace Astro
   * Print Astro library information on a stream.
   * \param[in] os Output stream.
   */
-  void Info(std::ostream &os) {os << Info();}
+  inline void Info(std::ostream &os) {os << Info();}
 
 } // namespace Astro
 

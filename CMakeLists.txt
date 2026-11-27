@@ -31,7 +31,8 @@ endif()
 message(STATUS "Astro: version ${ASTRO_FULL_VERSION}")
 
 set(ASTRO_THIRD_PARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS 1)
 
 if(NOT CMAKE_INSTALL_PREFIX)
@@ -42,13 +43,16 @@ endif()
 # Dependencies
 include(AstroEigen3)
 include(AstroSandals)
-#include(AstroAutoDiff)
 
 # Library definition
 add_library(Astro INTERFACE)
 add_library(Astro::Astro ALIAS Astro)
 
-target_link_libraries(Astro INTERFACE Eigen3::Eigen Sandals::Sandals) #autodiff::autodiff
+target_link_libraries(Astro INTERFACE Eigen3::Eigen Sandals::Sandals)
+target_compile_features(Astro INTERFACE cxx_std_20)
+
+# Note: Astro/Formation.hh (optimal control of formations) also requires CppAD, through the optional
+# target Sandals::CppAD, which the targets including that header must link explicitly.
 
 target_include_directories(Astro INTERFACE
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -90,6 +94,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   target_sources(Astro INTERFACE $<BUILD_INTERFACE:${RELATIVE_HEADER_FILES}>)
 
   if(BUILD_TESTS)
+    enable_testing()
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tests)
   endif()
 

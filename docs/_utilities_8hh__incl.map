@@ -1,17 +1,27 @@
 <map id="include/Astro/Utilities.hh" name="include/Astro/Utilities.hh">
-<area shape="rect" id="Node000001" title=" " alt="" coords="159,5,323,31"/>
-<area shape="rect" id="Node000002" href="$_astro_8hh.html" title=" " alt="" coords="206,79,276,105"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="244,31,244,63,238,63,238,31"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,153,77,178"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="208,108,90,150,88,144,206,103"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="100,153,150,178"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="223,107,159,147,156,142,220,103"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="174,153,228,178"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="237,106,217,140,213,138,232,104"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="252,153,310,178"/>
-<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="250,104,269,138,265,140,245,106"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="334,153,430,178"/>
-<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="266,103,346,143,343,148,264,108"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="454,153,569,178"/>
-<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="277,100,451,146,450,151,276,105"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="405,5,568,31"/>
+<area shape="rect" id="Node000002" href="$_astro_8hh.html" title=" " alt="" coords="451,79,522,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="489,31,489,63,484,63,484,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,153,80,178"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="451,100,300,121,96,155,95,149,299,115,450,95"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="103,153,160,178"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="451,101,333,122,176,155,175,149,332,117,450,96"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="184,153,256,178"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="452,105,271,153,270,148,450,100"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="279,153,331,178"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="457,108,347,151,345,146,455,103"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="355,153,423,178"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="472,107,419,146,416,141,468,103"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="447,153,526,178"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="489,105,489,137,484,137,484,105"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="549,153,602,178"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="503,103,551,141,547,145,500,107"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="627,153,676,178"/>
+<area shape="poly" id="edge9_Node000002_Node000010" title=" " alt="" coords="516,103,614,145,612,150,513,108"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="700,153,758,178"/>
+<area shape="poly" id="edge10_Node000002_Node000011" title=" " alt="" coords="523,101,687,149,685,154,522,106"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="782,153,879,178"/>
+<area shape="poly" id="edge11_Node000002_Node000012" title=" " alt="" coords="523,98,768,149,767,154,521,103"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="902,153,1018,178"/>
+<area shape="poly" id="edge12_Node000002_Node000013" title=" " alt="" coords="523,96,887,149,886,155,522,101"/>
 </map>

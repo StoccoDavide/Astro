@@ -1,0 +1,767 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<!-- BEGIN opengraph metadata -->
+<meta property="og:title" content="Doxygen Awesome" />
+<meta property="og:image" content="https://repository-images.githubusercontent.com/348492097/4f16df80-88fb-11eb-9d31-4015ff22c452" />
+<meta property="og:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
+<meta property="og:url" content="https://jothepro.github.io/doxygen-awesome-css/" />
+<!-- END opengraph metadata -->
+<!-- BEGIN twitter metadata -->
+<meta name="twitter:image:src" content="https://repository-images.githubusercontent.com/348492097/4f16df80-88fb-11eb-9d31-4015ff22c452" />
+<meta name="twitter:title" content="Doxygen Awesome" />
+<meta name="twitter:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
+<!-- END twitter metadata -->
+<title>Astro: Astro::Formation::Model&lt; C, K &gt; Class Template Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<link rel="icon" type="image/svg+xml" href="logo.png"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-darkmode-toggle.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="toggle-alternative-theme.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+    DoxygenAwesomeDarkModeToggle.init()
+    DoxygenAwesomeParagraphLink.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeTabs.init()
+</script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/x-mathjax-config">
+MathJax.Hub.Config({
+  extensions: ["tex2jax.js"],
+  jax: ["input/TeX","output/HTML-CSS"],
+});
+</script>
+<script type="text/javascript" async="async" src="https://cdn.jsdelivr.net/npm/mathjax@2/MathJax.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="custom.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-awesome-sidebar-only.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-awesome-sidebar-only-darkmode-toggle.css" rel="stylesheet" type="text/css"/>
+<link href="custom-alternative.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<!-- https://tholman.com/github-corners/ -->
+<a href="https://github.com/StoccoDavide/Astro" class="github-corner" title="View source on GitHub" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 250 250" width="40" height="40" style="position: absolute; top: 0; border: 0; right: 0; z-index: 99;" aria-hidden="true">
+    <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a><style>.github-corner:hover .octo-arm{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}@media (max-width:500px){.github-corner:hover .octo-arm{animation:none}.github-corner .octo-arm{animation:octocat-wave 560ms ease-in-out}}</style>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr style="height: 56px;">
+  <td id="projectlogo"><img alt="Logo" src="logo.svg"/></td>
+  <td id="projectalign" style="padding-left: 0.5em;">
+   <div id="projectname">Astro
+   &#160;<span id="projectnumber">0.0.0</span>
+   </div>
+   <div id="projectbrief">A C++ library for space dynamics</div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- Generated by Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('class_astro_1_1_formation_1_1_model.html','','class_astro_1_1_formation_1_1_model-members'); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">Astro::Formation::Model&lt; C, K &gt; Class Template Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><a class="el" href="class_astro_1_1_formation_1_1_model.html" title="Model of  satellites, each one described in the coordinates C.">Model</a> of \( K \) satellites, each one described in the coordinates <code>C</code>.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="_formation_8hh_source.html">Formation.hh</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Member Functions</h2></td></tr>
+<tr class="memitem:a396931361dc350d0dc9d9392bab6aa91" id="r_a396931361dc350d0dc9d9392bab6aa91"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a396931361dc350d0dc9d9392bab6aa91">Model</a> (<a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const t_mu, Eigen::Vector&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, K &gt; const &amp;t_masses=Eigen::Vector&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, K &gt;::Ones())</td></tr>
+<tr class="memitem:a46dcacc4571c1882bf4b0e71c36f70b2" id="r_a46dcacc4571c1882bf4b0e71c36f70b2"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>&#160;</td><td class="memItemRight"><a class="el" href="#a46dcacc4571c1882bf4b0e71c36f70b2">mu</a> () const</td></tr>
+<tr class="memitem:aaca14f7e1125ccd0bd24ab00f99f51ff" id="r_aaca14f7e1125ccd0bd24ab00f99f51ff"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>&#160;</td><td class="memItemRight"><a class="el" href="#aaca14f7e1125ccd0bd24ab00f99f51ff">mass</a> (<a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> const i) const</td></tr>
+<tr class="memitem:a5f1ee46da977de418337ea5a34ec9ea6" id="r_a5f1ee46da977de418337ea5a34ec9ea6"><td class="memTemplParams" colspan="2">template&lt;typename T, typename Vector&gt; </td></tr>
+<tr class="memitem:a5f1ee46da977de418337ea5a34ec9ea6 template"><td class="memItemLeft"><a class="el" href="namespace_astro_1_1_dynamics.html#a7267cd61ed559567bbbc7c68b713f208">Dynamics::State</a>&lt; C, T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a5f1ee46da977de418337ea5a34ec9ea6">satellite</a> (Vector const &amp;x, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> const i) const</td></tr>
+<tr class="memitem:a9efa3f0ce52697b21ce552ade740088c" id="r_a9efa3f0ce52697b21ce552ade740088c"><td class="memTemplParams" colspan="2">template&lt;typename T, typename Vector&gt; </td></tr>
+<tr class="memitem:a9efa3f0ce52697b21ce552ade740088c template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a9efa3f0ce52697b21ce552ade740088c">cartesian</a> (Vector const &amp;x, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> const i) const</td></tr>
+<tr class="memitem:a955cce5e98ffc6e84905edbe0a2fa1c5" id="r_a955cce5e98ffc6e84905edbe0a2fa1c5"><td class="memTemplParams" colspan="2">template&lt;typename T, typename <a class="el" href="namespace_astro.html#add8eff2615fda1aedc14a9aaa4ee0c7b">VectorX</a>, typename VectorXDot, typename VectorU, typename VectorC&gt; </td></tr>
+<tr class="memitem:a955cce5e98ffc6e84905edbe0a2fa1c5 template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; T, <a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a955cce5e98ffc6e84905edbe0a2fa1c5">residual</a> (<a class="el" href="namespace_astro.html#add8eff2615fda1aedc14a9aaa4ee0c7b">VectorX</a> const &amp;x, VectorXDot const &amp;x_dot, VectorU const &amp;u, VectorC const &amp;c) const</td></tr>
+<tr class="memitem:ad197b2c64320ee9386f194960af63174" id="r_ad197b2c64320ee9386f194960af63174"><td class="memTemplParams" colspan="2">template&lt;typename T, typename Vector&gt; </td></tr>
+<tr class="memitem:ad197b2c64320ee9386f194960af63174 template"><td class="memItemLeft"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; T, K *<a class="el" href="#afff7d38cc751533e3ef7c8b76185cb43">INVARIANTS</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ad197b2c64320ee9386f194960af63174">invariants</a> (Vector const &amp;x) const</td></tr>
+<tr class="memitem:a8edb604e8d8a829912e58776450d3117" id="r_a8edb604e8d8a829912e58776450d3117"><td class="memItemLeft"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, <a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a8edb604e8d8a829912e58776450d3117">states</a> (std::vector&lt; <a class="el" href="namespace_astro.html#a7b0198756f8bd16a3ce62d192a1611fa">Vector6</a> &gt; const &amp;cart) const</td></tr>
+<tr class="memitem:afd3f18f7f9ac5d0e27ad70db3567d937" id="r_afd3f18f7f9ac5d0e27ad70db3567d937"><td class="memItemLeft"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, <a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#afd3f18f7f9ac5d0e27ad70db3567d937">nominal</a> (<a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const radius) const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+Static Public Attributes</h2></td></tr>
+<tr class="memitem:a076f0c172c942218666a12efc616bec2" id="r_a076f0c172c942218666a12efc616bec2"><td class="memItemLeft">static constexpr <a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a>&#160;</td><td class="memItemRight"><a class="el" href="#a076f0c172c942218666a12efc616bec2">COORDINATES</a> {C}</td></tr>
+<tr class="memitem:a092a7cfd66862be36f9a6f2cb0d6326d" id="r_a092a7cfd66862be36f9a6f2cb0d6326d"><td class="memItemLeft">static constexpr <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a>&#160;</td><td class="memItemRight"><a class="el" href="#a092a7cfd66862be36f9a6f2cb0d6326d">SATELLITES</a> {K}</td></tr>
+<tr class="memitem:ad87274d66fb883988aea2777502179b3" id="r_ad87274d66fb883988aea2777502179b3"><td class="memItemLeft">static constexpr <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad87274d66fb883988aea2777502179b3">SIZE</a> {<a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Dynamics::Traits</a>&lt;C&gt;::SIZE}</td></tr>
+<tr class="memitem:afff7d38cc751533e3ef7c8b76185cb43" id="r_afff7d38cc751533e3ef7c8b76185cb43"><td class="memItemLeft">static constexpr <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a>&#160;</td><td class="memItemRight"><a class="el" href="#afff7d38cc751533e3ef7c8b76185cb43">INVARIANTS</a> {<a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Dynamics::Traits</a>&lt;C&gt;::INVARIANTS}</td></tr>
+<tr class="memitem:ac782cb38b36fde907c4d899855e791e7" id="r_ac782cb38b36fde907c4d899855e791e7"><td class="memItemLeft">static constexpr <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a>&#160;</td><td class="memItemRight"><a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> {K*<a class="el" href="#ad87274d66fb883988aea2777502179b3">SIZE</a>}</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pri-attribs" class="groupheader"><a id="pri-attribs" name="pri-attribs"></a>
+Private Attributes</h2></td></tr>
+<tr class="memitem:a954c7228fc566a01629f9b6be52a8cad" id="r_a954c7228fc566a01629f9b6be52a8cad"><td class="memItemLeft"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>&#160;</td><td class="memItemRight"><a class="el" href="#a954c7228fc566a01629f9b6be52a8cad">m_mu</a></td></tr>
+<tr class="memitem:a8755675d388598fe78c7020fbb456355" id="r_a8755675d388598fe78c7020fbb456355"><td class="memItemLeft">Eigen::Vector&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, K &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a8755675d388598fe78c7020fbb456355">m_masses</a></td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<div class="textblock"><div class="compoundTemplParams">template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt;<br />
+class Astro::Formation::Model&lt; C, K &gt;</div><p>The states of the satellites are stacked,  \( \mathbf{x} = [\mathbf{x}_1; \ldots;
+\mathbf{x}_K] \) (the stack may be followed by other variables, which are ignored). The satellites are controlled by thrust accelerations in their own RTN frames. </p><dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">C</td><td>The coordinates of the satellites. </td></tr>
+    <tr><td class="paramname">K</td><td>The number of satellites. </td></tr>
+  </table>
+  </dd>
+</dl>
+</div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="a396931361dc350d0dc9d9392bab6aa91" name="a396931361dc350d0dc9d9392bab6aa91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a396931361dc350d0dc9d9392bab6aa91">&#9670;&#160;</a></span>Model()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::Model </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>t_mu</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Eigen::Vector&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, K &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>t_masses</em></span><span class="paramdefsep"> = </span><span class="paramdefval">Eigen::Vector&lt;<a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>,&#160;K&gt;::Ones()</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel explicit">explicit</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Class constructor. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">t_mu</td><td>The gravitational parameter \( \mu \). </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">t_masses</td><td>The masses of the satellites (default unitary). </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a9efa3f0ce52697b21ce552ade740088c" name="a9efa3f0ce52697b21ce552ade740088c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9efa3f0ce52697b21ce552ade740088c">&#9670;&#160;</a></span>cartesian()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<div class="memtemplate">
+template&lt;typename T, typename Vector&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a53b13e30aa0802daa37e51798c1a7a87">Vector6T</a>&lt; T &gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::cartesian </td>
+          <td>(</td>
+          <td class="paramtype">Vector const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> const</td>          <td class="paramname"><span class="paramname"><em>i</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The stacked states (possibly followed by other variables). </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">i</td><td>The satellite index. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The Cartesian state \( [\mathbf{r}_i; \mathbf{v}_i] \) of the satellite \( i \). </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ad197b2c64320ee9386f194960af63174" name="ad197b2c64320ee9386f194960af63174"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad197b2c64320ee9386f194960af63174">&#9670;&#160;</a></span>invariants()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<div class="memtemplate">
+template&lt;typename T, typename Vector&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; T, K *<a class="el" href="#afff7d38cc751533e3ef7c8b76185cb43">INVARIANTS</a> &gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::invariants </td>
+          <td>(</td>
+          <td class="paramtype">Vector const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The stacked states. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The invariants of the satellites states (the quaternion norms), \( K n_h \). </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="aaca14f7e1125ccd0bd24ab00f99f51ff" name="aaca14f7e1125ccd0bd24ab00f99f51ff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaca14f7e1125ccd0bd24ab00f99f51ff">&#9670;&#160;</a></span>mass()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::mass </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> const</td>          <td class="paramname"><span class="paramname"><em>i</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">i</td><td>The satellite index. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The mass of the satellite. </dd></dl>
+
+</div>
+</div>
+<a id="a46dcacc4571c1882bf4b0e71c36f70b2" name="a46dcacc4571c1882bf4b0e71c36f70b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a46dcacc4571c1882bf4b0e71c36f70b2">&#9670;&#160;</a></span>mu()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::mu </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="section return"><dt>Returns</dt><dd>The gravitational parameter \( \mu \). </dd></dl>
+
+</div>
+</div>
+<a id="afd3f18f7f9ac5d0e27ad70db3567d937" name="afd3f18f7f9ac5d0e27ad70db3567d937"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afd3f18f7f9ac5d0e27ad70db3567d937">&#9670;&#160;</a></span>nominal()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, <a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> &gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::nominal </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> const</td>          <td class="paramname"><span class="paramname"><em>radius</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Typical magnitudes of the states of a satellite on an orbit of the given radius (for scaling). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">radius</td><td>The radius of the orbit. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The magnitudes of the stacked states. </dd></dl>
+
+</div>
+</div>
+<a id="a955cce5e98ffc6e84905edbe0a2fa1c5" name="a955cce5e98ffc6e84905edbe0a2fa1c5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a955cce5e98ffc6e84905edbe0a2fa1c5">&#9670;&#160;</a></span>residual()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<div class="memtemplate">
+template&lt;typename T, typename <a class="el" href="namespace_astro.html#add8eff2615fda1aedc14a9aaa4ee0c7b">VectorX</a>, typename VectorXDot, typename VectorU, typename VectorC&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; T, <a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> &gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::residual </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#add8eff2615fda1aedc14a9aaa4ee0c7b">VectorX</a> const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">VectorXDot const &amp;</td>          <td class="paramname"><span class="paramname"><em>x_dot</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">VectorU const &amp;</td>          <td class="paramname"><span class="paramname"><em>u</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">VectorC const &amp;</td>          <td class="paramname"><span class="paramname"><em>c</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Residual of the equations of motion of the satellites,  \( \mathbf{x}_i&#39; - \mathbf{f}(
+\mathbf{x}_i, \mathbf{u}_i + \mathbf{R}_{RTN,i}^\top\mathbf{c}_i) \), where  \( \mathbf{u}_i
+\) is the thrust acceleration (RTN frame) and \( \mathbf{c}_i \) an additional acceleration in the inertial frame (e.g., a constraint force divided by the mass). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The stacked states. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">x_dot</td><td>The stacked states derivatives. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">u</td><td>The stacked thrust accelerations in the RTN frames ( \( 3K \)). </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">c</td><td>The stacked inertial accelerations ( \( 3K \)). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The residual ( \( KN_s \)). </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a5f1ee46da977de418337ea5a34ec9ea6" name="a5f1ee46da977de418337ea5a34ec9ea6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5f1ee46da977de418337ea5a34ec9ea6">&#9670;&#160;</a></span>satellite()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<div class="memtemplate">
+template&lt;typename T, typename Vector&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro_1_1_dynamics.html#a7267cd61ed559567bbbc7c68b713f208">Dynamics::State</a>&lt; C, T &gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::satellite </td>
+          <td>(</td>
+          <td class="paramtype">Vector const &amp;</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> const</td>          <td class="paramname"><span class="paramname"><em>i</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">x</td><td>The stacked states (possibly followed by other variables). </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">i</td><td>The satellite index. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The state of the satellite \( i \). </dd></dl>
+<dl class="tparams"><dt>Template Parameters</dt><dd>
+  <table class="tparams">
+    <tr><td class="paramname">T</td><td>The scalar type. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a8edb604e8d8a829912e58776450d3117" name="a8edb604e8d8a829912e58776450d3117"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8edb604e8d8a829912e58776450d3117">&#9670;&#160;</a></span>states()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#ae634dc6113b322d576afaf55c1e973f7">VectorT</a>&lt; <a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, <a class="el" href="#ac782cb38b36fde907c4d899855e791e7">STATES</a> &gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::states </td>
+          <td>(</td>
+          <td class="paramtype">std::vector&lt; <a class="el" href="namespace_astro.html#a7b0198756f8bd16a3ce62d192a1611fa">Vector6</a> &gt; const &amp;</td>          <td class="paramname"><span class="paramname"><em>cart</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Stack the states of the satellites from their Cartesian states. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">cart</td><td>The Cartesian states of the satellites. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The stacked states. </dd></dl>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a076f0c172c942218666a12efc616bec2" name="a076f0c172c942218666a12efc616bec2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a076f0c172c942218666a12efc616bec2">&#9670;&#160;</a></span>COORDINATES</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::COORDINATES {C}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p><a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> of the satellites. </p>
+
+</div>
+</div>
+<a id="afff7d38cc751533e3ef7c8b76185cb43" name="afff7d38cc751533e3ef7c8b76185cb43"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afff7d38cc751533e3ef7c8b76185cb43">&#9670;&#160;</a></span>INVARIANTS</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::INVARIANTS {<a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Dynamics::Traits</a>&lt;C&gt;::INVARIANTS}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Invariants of one satellite. </p>
+
+</div>
+</div>
+<a id="a8755675d388598fe78c7020fbb456355" name="a8755675d388598fe78c7020fbb456355"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8755675d388598fe78c7020fbb456355">&#9670;&#160;</a></span>m_masses</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Eigen::Vector&lt;<a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>, K&gt; <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::m_masses</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel private">private</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Masses of the satellites (they weight the constraint forces). </p>
+
+</div>
+</div>
+<a id="a954c7228fc566a01629f9b6be52a8cad" name="a954c7228fc566a01629f9b6be52a8cad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a954c7228fc566a01629f9b6be52a8cad">&#9670;&#160;</a></span>m_mu</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::m_mu</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel private">private</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Gravitational parameter \( \mu \). </p>
+
+</div>
+</div>
+<a id="a092a7cfd66862be36f9a6f2cb0d6326d" name="a092a7cfd66862be36f9a6f2cb0d6326d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a092a7cfd66862be36f9a6f2cb0d6326d">&#9670;&#160;</a></span>SATELLITES</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::SATELLITES {K}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Number of satellites. </p>
+
+</div>
+</div>
+<a id="ad87274d66fb883988aea2777502179b3" name="ad87274d66fb883988aea2777502179b3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad87274d66fb883988aea2777502179b3">&#9670;&#160;</a></span>SIZE</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::SIZE {<a class="el" href="struct_astro_1_1_dynamics_1_1_traits.html">Dynamics::Traits</a>&lt;C&gt;::SIZE}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>States of one satellite. </p>
+
+</div>
+</div>
+<a id="ac782cb38b36fde907c4d899855e791e7" name="ac782cb38b36fde907c4d899855e791e7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac782cb38b36fde907c4d899855e791e7">&#9670;&#160;</a></span>STATES</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="namespace_astro.html#a4db79cc7c53176c74b7fddd8f737afba">Coordinates</a> C, <a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> K&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> <a class="el" href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a>&lt; C, K &gt;::STATES {K*<a class="el" href="#ad87274d66fb883988aea2777502179b3">SIZE</a>}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>States of all the satellites. </p>
+
+</div>
+</div>
+<hr/>The documentation for this class was generated from the following file:<ul>
+<li>include/Astro/<a class="el" href="_formation_8hh_source.html">Formation.hh</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="namespace_astro.html">Astro</a></li><li class="navelem"><a href="namespace_astro_1_1_formation.html">Formation</a></li><li class="navelem"><a href="class_astro_1_1_formation_1_1_model.html">Model</a></li>
+    <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

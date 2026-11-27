@@ -1,0 +1,292 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.18.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<!-- BEGIN opengraph metadata -->
+<meta property="og:title" content="Doxygen Awesome" />
+<meta property="og:image" content="https://repository-images.githubusercontent.com/348492097/4f16df80-88fb-11eb-9d31-4015ff22c452" />
+<meta property="og:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
+<meta property="og:url" content="https://jothepro.github.io/doxygen-awesome-css/" />
+<!-- END opengraph metadata -->
+<!-- BEGIN twitter metadata -->
+<meta name="twitter:image:src" content="https://repository-images.githubusercontent.com/348492097/4f16df80-88fb-11eb-9d31-4015ff22c452" />
+<meta name="twitter:title" content="Doxygen Awesome" />
+<meta name="twitter:description" content="Custom CSS theme for doxygen html-documentation with lots of customization parameters." />
+<!-- END twitter metadata -->
+<title>Astro: Formation flying as a DAE</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<link rel="icon" type="image/svg+xml" href="logo.png"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-darkmode-toggle.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="toggle-alternative-theme.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+    DoxygenAwesomeDarkModeToggle.init()
+    DoxygenAwesomeParagraphLink.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeTabs.init()
+</script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/x-mathjax-config">
+MathJax.Hub.Config({
+  extensions: ["tex2jax.js"],
+  jax: ["input/TeX","output/HTML-CSS"],
+});
+</script>
+<script type="text/javascript" async="async" src="https://cdn.jsdelivr.net/npm/mathjax@2/MathJax.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="custom.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-awesome-sidebar-only.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-awesome-sidebar-only-darkmode-toggle.css" rel="stylesheet" type="text/css"/>
+<link href="custom-alternative.css" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<!-- https://tholman.com/github-corners/ -->
+<a href="https://github.com/StoccoDavide/Astro" class="github-corner" title="View source on GitHub" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 250 250" width="40" height="40" style="position: absolute; top: 0; border: 0; right: 0; z-index: 99;" aria-hidden="true">
+    <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a><style>.github-corner:hover .octo-arm{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}@media (max-width:500px){.github-corner:hover .octo-arm{animation:none}.github-corner .octo-arm{animation:octocat-wave 560ms ease-in-out}}</style>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr style="height: 56px;">
+  <td id="projectlogo"><img alt="Logo" src="logo.svg"/></td>
+  <td id="projectalign" style="padding-left: 0.5em;">
+   <div id="projectname">Astro
+   &#160;<span id="projectnumber">0.0.0</span>
+   </div>
+   <div id="projectbrief">A C++ library for space dynamics</div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- Generated by Doxygen 1.18.0 -->
+<script type="text/javascript">
+let searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded', codefold.init);
+</script>
+<script type="application/json" id="doxygen-config">
+{
+  "relPath": "",
+  "generateTreeView": true,
+  "searchEngine": true,
+  "serverBasedSearch": false,
+  "disableIndex": false,
+  "dynamicMenus": true,
+  "fullSidebar": false
+}
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<div id="main-nav-mobile">
+<div class="sm sm-dox"><input id="main-menu-state" type="checkbox"/>
+<label class="main-menu-btn" for="main-menu-state">
+<span class="main-menu-btn-icon"></span> Toggle main menu visibility</label>
+<span id="searchBoxPos1"></span>
+</div>
+</div><!-- main-nav-mobile -->
+<div id="main-nav">
+  <ul class="sm sm-dox" id="main-menu">
+    <li id="searchBoxPos2">
+        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+    </li>
+  </ul>
+</div><!-- main-nav -->
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+document.addEventListener('DOMContentLoaded',() => { initNavTree('formation.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div><div class="header">
+  <div class="headertitle"><div class="title">Formation flying as a DAE </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><p>The header <span class="tt"><a class="el" href="_formation_8hh.html">Astro/Formation.hh</a></span> models a formation of \( K \) satellites as a system of differential-algebraic equations (DAE). Each satellite is described in non-Cartesian coordinates (equinoctial or quaternionic elements, or Cartesian coordinates for reference), while the geometry of the formation is imposed in Cartesian coordinates. The optimal control problems of the DAE are solved with <a href="https://github.com/StoccoDavide/Sandals">Sandals</a>, by direct collocation or multiple shooting with IPOPT.</p>
+<p>The DAE is never written in closed form. Its residual  \( \mathbf{F}(\mathbf{x}, \mathbf{x}&#39;,
+\mathbf{u}, t) \) is evaluated numerically, by composing the conversions to Cartesian coordinates and the Gauss variational equations (see <a class="el" href="coordinates.html" title="Orbital coordinates and equations of motion">Orbital coordinates and equations of motion</a>). The composition is recorded once by <a href="https://github.com/coin-or/CppAD">CppAD</a>, through Sandals::OptimalControlProblemAD, which then provides the exact first and second derivatives that the transcriptions need.</p>
+<h1 class="doxsection"><a class="anchor" id="formation_geometry"></a>
+Geometry</h1>
+<p>The shape of the formation is given by the offsets \( \boldsymbol{\rho}_i \) of the satellites in the rotating (LVLH) frame of a circular reference orbit, <a class="el" href="struct_astro_1_1_formation_1_1_reference_orbit.html" title="Circular reference orbit, whose rotating (LVLH) frame orients the formation.">Astro::Formation::ReferenceOrbit</a>:</p>
+<p class="formulaDsp">
+\[\mathbf{R}(t) = \mathbf{R}_3(\Omega)\,\mathbf{R}_1(i)\,\mathbf{R}_3(u_0 + nt)
+= [\hat{\mathbf{r}}, \hat{\mathbf{t}}, \hat{\mathbf{n}}], \qquad
+\dot{\mathbf{R}} = n\,[\hat{\mathbf{t}}, -\hat{\mathbf{r}}, \mathbf{0}].
+\]
+</p>
+<p>The helpers <a class="el" href="namespace_astro_1_1_formation.html#aa54b58023b30c6f9db97fece84891bff">Astro::Formation::in_line()</a>, <a class="el" href="namespace_astro_1_1_formation.html#a03f76a7e7f92f828114ecfedea5512d8">Astro::Formation::square()</a>, and <a class="el" href="namespace_astro_1_1_formation.html#a9fe47adc46beebc5e82da0603de8954b">Astro::Formation::rhombus()</a> build the offsets of the usual geometries. The planar ones lie in the along-track/cross-track, radial/along-track, or radial/cross-track plane.</p>
+<h1 class="doxsection"><a class="anchor" id="formation_dae"></a>
+Formation keeping: the DAE with Lagrange multipliers</h1>
+<p>The states are \( \mathbf{x} = [\mathbf{x}_1; \ldots; \mathbf{x}_K; \boldsymbol{\lambda}] \): the coordinates of the satellites and \( 3(K-1) \) Lagrange multipliers. The formation is a set of holonomic constraints written in <b>Cartesian coordinates</b>:</p>
+<p class="formulaDsp">
+\[\mathbf{g}_j(\mathbf{x}, t) = \mathbf{R}(t)^\top\big(\mathbf{r}_j(\mathbf{x}_j) - \mathbf{r}_0(\mathbf{x}_0)\big)
+- (\boldsymbol{\rho}_j - \boldsymbol{\rho}_0) = \mathbf{0}, \qquad j = 1, \ldots, K-1,
+\]
+</p>
+<p>where \( \mathbf{r}_i(\mathbf{x}_i) \) is the position computed from the coordinates of satellite \( i \). The constraints are linear in the positions, so their Jacobian \( \mathbf{G} = \partial\mathbf{g}/\partial\mathbf{r} \) always has full rank, also for the planar and collinear shapes. Constraints on the pairwise distances alone lose rank for those shapes. The constraints are enforced by the forces \( \mathbf{G}^\top\boldsymbol{\lambda} \), as in a constrained multibody system (a "virtual structure"). The resulting accelerations are</p>
+<p class="formulaDsp">
+\[\mathbf{c}_j = \frac{1}{m_j}\mathbf{R}\boldsymbol{\lambda}_j, \qquad
+\mathbf{c}_0 = -\frac{1}{m_0}\mathbf{R}\sum_{j}\boldsymbol{\lambda}_j,
+\]
+</p>
+<p>which are internal: their resultant vanishes, \( \sum_i m_i\mathbf{c}_i = \mathbf{0} \).</p>
+<h2 class="doxsection"><a class="anchor" id="formation_controls"></a>
+What is the control if the positions are fixed?</h2>
+<p>Each satellite has three thrust components, \( 3K \) in all. Fixing the relative positions imposes \( 3(K-1) \) constraints, and the internal accelerations \( \mathbf{c}_i \) span exactly those \( 3(K-1) \) directions: they are not free, the DAE determines them. Only three thrust components are left, the ones that move the formation as a whole. They are the controls: the common acceleration \( \mathbf{u} \), in the rotating frame. The thrust acceleration of each satellite is</p>
+<p class="formulaDsp">
+\[\mathbf{T}_i = \mathbf{R}\mathbf{u} + \mathbf{c}_i,
+\]
+</p>
+<p>and any distribution of thrust among the satellites corresponds to exactly one pair \( (\mathbf{u}, \boldsymbol{\lambda}) \). Each satellite applies \( \mathbf{T}_i \), expressed in its own RTN frame:</p>
+<p class="formulaDsp">
+\[\mathbf{F}(\mathbf{x}, \mathbf{x}&#39;, \mathbf{u}, t) = \begin{bmatrix}
+\mathbf{x}_i&#39; - \mathbf{f}_i\big(\mathbf{x}_i,\; \mathbf{R}_{RTN}(\mathbf{x}_i)^\top\mathbf{T}_i\big), \quad i = 0, \ldots, K-1 \\
+\mathbf{g}(\mathbf{x}, t)
+\end{bmatrix} = \mathbf{0}.
+\]
+</p>
+<p>This is a DAE of <b>index 3</b>: the multipliers appear only through the accelerations. Differentiating the constraints once gives the <b>index-2</b> formulation (template parameter <span class="tt">Index = 2</span>):</p>
+<p class="formulaDsp">
+\[\dot{\mathbf{g}}_j = \dot{\mathbf{R}}^\top(\mathbf{r}_j - \mathbf{r}_0) + \mathbf{R}^\top(\mathbf{v}_j - \mathbf{v}_0) = \mathbf{0},
+\]
+</p>
+<p>where \( \mathbf{g} \) becomes an invariant. The transcriptions of Sandals project the solution onto it at the mesh nodes. With the quaternionic elements, the norms \( \|\mathbf{q}_i\|^2 - 1 \) are further invariants.</p>
+<p>The cost of <a class="el" href="class_astro_1_1_formation_1_1_keeping.html" title="Formation keeping as an optimal control problem of a DAE with Lagrange multipliers.">Astro::Formation::Keeping</a> is the physical thrust effort, weighted by the masses. It splits into a common part and an internal part, because the constraint forces are internal:</p>
+<p class="formulaDsp">
+\[J = \frac{1}{2}\int_0^{t_f}\sum_i m_i\|\mathbf{T}_i\|^2\,\mathrm{d}t
+  = \frac{1}{2}\int_0^{t_f}\Big(M\|\mathbf{u}\|^2 + \sum_i m_i\|\mathbf{c}_i\|^2\Big)\mathrm{d}t,
+\qquad M = \sum_i m_i.
+\]
+</p>
+<p>The optimizer therefore chooses only how the formation moves as a whole: its center of mass is not constrained, and the path of the center of mass sets the differential gravity across the formation, hence the internal thrust needed to hold the shape. With the shape and the absolute motion both fixed there would be nothing left to optimize: the thrust would follow from inverse dynamics. A natural geometry (e.g., a string of satellites along the same circular orbit) needs almost no effort. A geometry that is not a natural motion (e.g., a square in the radial/cross-track plane) needs, to first order, the Hill–Clohessy–Wiltshire station-keeping accelerations \( (-3n^2x, 0, n^2z) \), and the tests check that the multipliers reproduce them.</p>
+<h1 class="doxsection"><a class="anchor" id="formation_orientation"></a>
+Free orientation</h1>
+<p>With <span class="tt">Keeping&lt;C, K, Index, Orientation::FREE&gt;</span> the formation keeps its shape but may rotate rigidly with respect to the rotating frame. The constraints are written in the formation frame \( \mathbf{A} = \mathbf{R}(t)\mathbf{Q}(\mathbf{q}) \), the attitude quaternion \( \mathbf{q} \) and the angular velocity \( \boldsymbol{\omega} \) (formation frame) become states,</p>
+<p class="formulaDsp">
+\[\mathbf{q}&#39; = \tfrac{1}{2}\,\mathbf{q} \otimes [0; \boldsymbol{\omega}], \qquad
+\boldsymbol{\omega}&#39; = \boldsymbol{\alpha},
+\]
+</p>
+<p>the angular acceleration \( \boldsymbol{\alpha} \) is a further control, and \( \|\mathbf{q}\|^2 - 1 \) a further invariant. The cost is unchanged, the thrust effort, so the optimizer turns the formation only where turning pays off. For the square in the radial/cross-track plane it spins the square in its own plane at about the orbital rate, close to a natural relative motion, and the cost over one orbit drops by a factor of about 6.8.</p>
+<h1 class="doxsection"><a class="anchor" id="formation_reconfiguration"></a>
+Formation reconfiguration</h1>
+<p><a class="el" href="class_astro_1_1_formation_1_1_reconfiguration.html" title="Minimum-energy reconfiguration of a formation, with constraints in Cartesian coordinates.">Astro::Formation::Reconfiguration</a> is the minimum-energy transfer \( \frac{1}{2}\int\sum_i\|\mathbf{u}_i\|^2\,\mathrm{d}t \) from given initial states to a target geometry, at rest in the rotating frame at the final time. It is subject to Cartesian collision avoidance constraints on the squared pairwise distances, \( \|\mathbf{r}_i - \mathbf{r}_j\|^2 \geq d_{\min}^2 \). All these conditions are written in Cartesian coordinates and evaluated through the coordinate maps.</p>
+<h1 class="doxsection"><a class="anchor" id="formation_usage"></a>
+Usage</h1>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;<a class="code" href="_formation_8hh.html">Astro/Formation.hh</a>&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Sandals/Collocation.hh&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Sandals/Ipopt.hh&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;Sandals/RungeKutta/RadauIIA5.hh&gt;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">using namespace </span><a class="code hl_namespace" href="namespace_astro.html">Astro</a>;</div>
+<div class="line"><span class="keyword">using namespace </span><a class="code hl_namespace" href="namespace_astro_1_1_formation.html">Astro::Formation</a>;</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// Nondimensional units: unit radius and mean motion of the reference orbit</span></div>
+<div class="line"><a class="code hl_struct" href="struct_astro_1_1_formation_1_1_reference_orbit.html">ReferenceOrbit</a> <span class="keyword">const</span> reference{1.0, 1.0, 0.6, 0.3, 0.2}; <span class="comment">// mu, radius, i, RAAN, initial latitude</span></div>
+<div class="line"><span class="keyword">using </span>Problem = <a class="code hl_class" href="class_astro_1_1_formation_1_1_keeping.html">Keeping&lt;Coordinates::QUATERNIONIC, 4&gt;</a>;    <span class="comment">// 4 satellites, index 2</span></div>
+<div class="line"><span class="keyword">auto</span> problem = std::make_shared&lt;Problem&gt;(<a class="code hl_class" href="class_astro_1_1_formation_1_1_model.html">Model&lt;Coordinates::QUATERNIONIC, 4&gt;</a>(1.0), reference,</div>
+<div class="line">  <a class="code hl_function" href="namespace_astro_1_1_formation.html#a03f76a7e7f92f828114ecfedea5512d8">square</a>(1.0e-3, <a class="code hl_enumvalue" href="namespace_astro_1_1_formation.html#a0dbb8ac14b320e58a15afd25f59dd6bca764f4a61bccec5a2cf9bd951bec3e0d6">Plane::RADIAL_CROSS</a>), 2.0*<a class="code hl_variable" href="namespace_astro.html#ab7c67a684707542af1ff09b9cb87e9da">PI</a>);</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// The value of the DAE, and its exact derivatives, at given states, derivatives, and controls</span></div>
+<div class="line">Problem::VectorF x{problem-&gt;x_ini()}, x_dot{Problem::VectorF::Zero()};</div>
+<div class="line">Problem::VectorU u{Problem::VectorU::Zero()}; <span class="comment">// common acceleration (3)</span></div>
+<div class="line"><span class="keyword">auto</span> F  = problem-&gt;residual(x, x_dot, u, 0.0);        <span class="comment">// or problem-&gt;system()-&gt;F(...)</span></div>
+<div class="line"><span class="keyword">auto</span> Jx = problem-&gt;system()-&gt;JF_x(x, x_dot, u, 0.0);  <span class="comment">// exact (CppAD)</span></div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// Optimal control by Radau IIA collocation and IPOPT, from the rigid motion of the formation</span></div>
+<div class="line"><span class="keyword">constexpr</span> <a class="code hl_typedef" href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Integer</a> N{Problem::Sizes::N}, U{Problem::Sizes::U}, M{Problem::Sizes::M};</div>
+<div class="line">Sandals::Collocation&lt;Real, 3, N, U, M&gt; nlp(problem, Sandals::RadauIIA5Tableau&lt;Real&gt;(), 40);</div>
+<div class="line">nlp.guess([&amp;] (<a class="code hl_typedef" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> t) {<span class="keywordflow">return</span> problem-&gt;rigid_motion(t);}, [] (<a class="code hl_typedef" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a>) {<span class="keywordflow">return</span> Problem::VectorU::Zero().eval();});</div>
+<div class="line"><a class="code hl_typedef" href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Real</a> J;</div>
+<div class="line">Sandals::ipopt_solve(nlp, Sandals::IpoptOptions(), J);</div>
+<div class="ttc" id="a_formation_8hh_html"><div class="ttname"><a href="_formation_8hh.html">Formation.hh</a></div></div>
+<div class="ttc" id="aclass_astro_1_1_formation_1_1_keeping_html"><div class="ttname"><a href="class_astro_1_1_formation_1_1_keeping.html">Astro::Formation::Keeping</a></div><div class="ttdoc">Formation keeping as an optimal control problem of a DAE with Lagrange multipliers.</div><div class="ttdef"><b>Definition</b> Formation.hh:453</div></div>
+<div class="ttc" id="aclass_astro_1_1_formation_1_1_model_html"><div class="ttname"><a href="class_astro_1_1_formation_1_1_model.html">Astro::Formation::Model</a></div><div class="ttdoc">Model of  satellites, each one described in the coordinates C.</div><div class="ttdef"><b>Definition</b> Formation.hh:223</div></div>
+<div class="ttc" id="anamespace_astro_1_1_formation_html"><div class="ttname"><a href="namespace_astro_1_1_formation.html">Astro::Formation</a></div><div class="ttdoc">Satellite formations as differential-algebraic systems, and their optimal control.</div><div class="ttdef"><b>Definition</b> Formation.hh:38</div></div>
+<div class="ttc" id="anamespace_astro_1_1_formation_html_a03f76a7e7f92f828114ecfedea5512d8"><div class="ttname"><a href="namespace_astro_1_1_formation.html#a03f76a7e7f92f828114ecfedea5512d8">Astro::Formation::square</a></div><div class="ttdeci">Offsets square(Real const side, Plane const plane=Plane::ALONG_CROSS)</div><div class="ttdef"><b>Definition</b> Formation.hh:113</div></div>
+<div class="ttc" id="anamespace_astro_1_1_formation_html_a0dbb8ac14b320e58a15afd25f59dd6bca764f4a61bccec5a2cf9bd951bec3e0d6"><div class="ttname"><a href="namespace_astro_1_1_formation.html#a0dbb8ac14b320e58a15afd25f59dd6bca764f4a61bccec5a2cf9bd951bec3e0d6">Astro::Formation::Plane::RADIAL_CROSS</a></div><div class="ttdeci">@ RADIAL_CROSS</div><div class="ttdef"><b>Definition</b> Formation.hh:56</div></div>
+<div class="ttc" id="anamespace_astro_html"><div class="ttname"><a href="namespace_astro.html">Astro</a></div><div class="ttdoc">The namespace for the Astro library.</div><div class="ttdef"><b>Definition</b> Astro.hh:74</div></div>
+<div class="ttc" id="anamespace_astro_html_a2abb027fdf4847d2c58d32f5aa8f0d13"><div class="ttname"><a href="namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13">Astro::Integer</a></div><div class="ttdeci">int Integer</div><div class="ttdef"><b>Definition</b> Astro.hh:86</div></div>
+<div class="ttc" id="anamespace_astro_html_a9383c950271cc6fed61837e4b5301ae1"><div class="ttname"><a href="namespace_astro.html#a9383c950271cc6fed61837e4b5301ae1">Astro::Real</a></div><div class="ttdeci">double Real</div><div class="ttdef"><b>Definition</b> Astro.hh:85</div></div>
+<div class="ttc" id="anamespace_astro_html_ab7c67a684707542af1ff09b9cb87e9da"><div class="ttname"><a href="namespace_astro.html#ab7c67a684707542af1ff09b9cb87e9da">Astro::PI</a></div><div class="ttdeci">constexpr Real PI</div><div class="ttdef"><b>Definition</b> Utilities.hh:65</div></div>
+<div class="ttc" id="astruct_astro_1_1_formation_1_1_reference_orbit_html"><div class="ttname"><a href="struct_astro_1_1_formation_1_1_reference_orbit.html">Astro::Formation::ReferenceOrbit</a></div><div class="ttdoc">Circular reference orbit, whose rotating (LVLH) frame orients the formation.</div><div class="ttdef"><b>Definition</b> Formation.hh:138</div></div>
+</div><!-- fragment --><dl class="section note"><dt>Note</dt><dd>Targets that include <span class="tt"><a class="el" href="_formation_8hh.html">Astro/Formation.hh</a></span> must link <span class="tt">Sandals::CppAD</span> (and <span class="tt">Sandals::Ipopt</span> to solve the problems with IPOPT). The collocation of formations with four satellites stores fixed-size matrices larger than the default Eigen stack limit: compile with, e.g., <span class="tt">EIGEN_STACK_ALLOCATION_LIMIT=1048576</span>.</dd></dl>
+<h1 class="doxsection"><a class="anchor" id="formation_example"></a>
+Example and plots</h1>
+<p><span class="tt">examples/FormationOCP/example_formation_ocp.cc</span> (built with <span class="tt">-DBUILD_EXAMPLES=ON</span>) solves the square with fixed and free orientation and the line-to-triangle reconfiguration with <span class="tt">tol = 1e-12</span>, and writes one CSV row per mesh node and Radau stage point: relative positions, thrusts, controls, states, invariants, and constraints. The stage points show the discretization error of the invariants, which the transcription only projects at the nodes.</p>
+<dl class="section note"><dt>Note</dt><dd>IPOPT is sensitive to the accuracy of its KKT solves on these problems: set the MUMPS pivot tolerance <span class="tt">mumps_pivtol = 1e-4</span> (with the default <span class="tt">1e-6</span> the free-orientation and the string problems stall at an "acceptable" point).</dd></dl>
+<h1 class="doxsection"><a class="anchor" id="formation_related"></a>
+Related work</h1>
+<p>Formation keeping as a constrained mechanical system has been studied in Cartesian coordinates, for instance by Xing et al. (<em>Science in China E</em>, 2009) and, through the Udwadia–Kalaba equations, by Cho and Udwadia (<em>Acta Astronautica</em>, 2010; <em>JGCD</em>, 2013), where the constraint forces act as instantaneous feedback controls. Here the same holonomic Cartesian constraints are coupled with element-based (equinoctial, quaternionic) Gauss variational equations, and the optimal control of the resulting index-3 or index-2 DAE is solved by direct transcription with exact AD derivatives. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
+  </ul>
+</div>
+</body>
+</html>

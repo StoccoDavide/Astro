@@ -22,7 +22,6 @@ BUILD_DEBUG      = false
 BUILD_TESTS      = true
 BUILD_EXAMPLES   = false
 BUILD_BENCHMARKS = false
-ENABLE_SANDALS   = false
 ENABLE_PLOTTING  = false
 
 case RUBY_PLATFORM
@@ -43,14 +42,14 @@ else
 end
 
 if (/cygwin|mswin|mingw|bccwin|wince|emx/ =~ RUBY_PLATFORM) != nil then
-  # Linux
-  task :default => [:build_linux]
+  # Windows
+  task :default => [:build_win]
 elsif (/darwin/ =~ RUBY_PLATFORM) != nil then
   # OsX
   task :default => [:build_osx]
 else
-  # Windows
-  task :default => [:build_windows]
+  # Linux
+  task :default => [:build_linux]
 end
 
 cmd_cmake_build = "-G Ninja "
@@ -80,18 +79,12 @@ else
   cmd_cmake_build += "-DASTRO_ENABLE_PLOTTING:VAR=false "
 end
 
-task :default => [:build]
-
 TESTS = []
 
 desc "Run tests"
 task :run do
-  puts "run test".yellow
-  Dir.glob('build/tests/test_*') do |cmd|
-    next if cmd =~ /.manifest$|.dSYM$/
-    puts "execute: #{cmd}".yellow
-    sh cmd
-  end
+  puts "run tests".yellow
+  sh 'ctest --test-dir build --output-on-failure'
 end
 
 task :build_gen do

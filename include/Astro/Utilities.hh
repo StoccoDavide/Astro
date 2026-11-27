@@ -29,24 +29,29 @@ namespace Astro {
   /**
   * Compute the square of a number.
   * \param[in] x Number to be squared.
-  * \return Square of the number.
+  * \return Square of the number \f$ x^2 \f$.
+  * \tparam T The scalar type (also an automatic differentiation type).
   */
-  Real Power2(Real x) {return x*x;}
+  template <typename T>
+  inline T Power2(T const & x) {return x*x;}
 
   /**
   * Compute the cube of a number.
   * \param[in] x Number to be cubed.
-  * \return Cube of the number.
+  * \return Cube of the number \f$ x^3 \f$.
+  * \tparam T The scalar type (also an automatic differentiation type).
   */
-  template<typename Real>
-  Real Power3(Real x) {return x*x*x;}
+  template <typename T>
+  inline T Power3(T const & x) {return x*x*x;}
 
   /**
   * Compute the fourth power of a number.
   * \param[in] x Number to be raised to the fourth power.
-  * \return Number raised to the fourth power.
+  * \return Number raised to the fourth power \f$ x^4 \f$.
+  * \tparam T The scalar type (also an automatic differentiation type).
   */
-  Real Power4(Real x) {return x*x*x*x;}
+  template <typename T>
+  inline T Power4(T const & x) {T const x2{x*x}; return x2*x2;}
 
   /*\
    |      _                _
@@ -57,128 +62,141 @@ namespace Astro {
    |                 |___/
   \*/
 
-  static Real const PI         = Real(3.141592653589793238462643383279502884197); /**< Pi static constant value. */
-  static Real const PIMUL2     = Real(6.283185307179586476925286766559005768394); /**< The value of \f$ 2\pi \f$. */
-  static Real const PIDIV2     = Real(1.570796326794896619231321691639751442098); /**< The value of \f$ \pi/2 \f$. */
-  static Real const DEG_TO_RAD = Real(0.017453292519943295769236907684886127134); /**< The value of \f$ \pi/180 \f$. */
-  static Real const RAD_TO_DEG = Real(57.29577951308232087679815481410517033240); /**< The value of \f$ 180/\pi \f$. */
+  inline constexpr Real PI{3.141592653589793238462643383279502884197};         /**< The value of \f$ \pi \f$. */
+  inline constexpr Real PIMUL2{6.283185307179586476925286766559005768394};     /**< The value of \f$ 2\pi \f$. */
+  inline constexpr Real PIDIV2{1.570796326794896619231321691639751442098};     /**< The value of \f$ \pi/2 \f$. */
+  inline constexpr Real DEG_TO_RAD{0.017453292519943295769236907684886127134}; /**< The value of \f$ \pi/180 \f$. */
+  inline constexpr Real RAD_TO_DEG{57.29577951308232087679815481410517033240}; /**< The value of \f$ 180/\pi \f$. */
 
   /**
-  * Convert an angle in degrees to radiants using the formula \f$ \text{rad} =
-  * \pi/180 \text{deg} \f$.
+  * Convert an angle in degrees to radians, \f$ \text{rad} = \pi/180 \, \text{deg} \f$.
   * \param[in] x Angle in degrees.
-  * \return Angle in radiants.
+  * \return Angle in radians.
   */
-  Real Deg_To_Rad(Real x) {return DEG_TO_RAD*x;}
+  inline constexpr Real Deg_To_Rad(Real const x) {return DEG_TO_RAD*x;}
 
   /**
-  * Convert an angle in radiants to degrees using the formula \f$ \text{deg} =
-  * 180/\pi\text{rad} \f$.
-  * \param[in] x Angle in radiants.
+  * Convert an angle in radians to degrees, \f$ \text{deg} = 180/\pi \, \text{rad} \f$.
+  * \param[in] x Angle in radians.
   * \return Angle in degrees.
   */
-  Real Rad_To_Deg(Real x) {return RAD_TO_DEG*x;}
+  inline constexpr Real Rad_To_Deg(Real const x) {return RAD_TO_DEG*x;}
 
   /**
-  * Add or remove multiple of \f$ 2\pi \f$ to an angle in order to clamp it in
-  * the range \f$ [0, 2\pi] \f$.
+  * Add or remove multiples of \f$ 2\pi \f$ to an angle in order to bring it in the range
+  * \f$ [0, 2\pi) \f$.
   * \param[in] x Angle to be normalized.
   * \return Normalized angle.
   */
-  Real AngleInRange(Real x)
+  inline Real AngleInRange(Real x)
   {
     x = std::fmod(x, PIMUL2);
-    while (x < Real(0.0)) {x += PIMUL2;}
-    while (x > PIMUL2) {x -= PIMUL2;}
-    return x;
+    if (x < 0.0) {x += PIMUL2;}
+    return x < PIMUL2 ? x : 0.0; // fmod rounding may return exactly 2*pi after the shift
   }
 
   /**
-  * Add or remove multiple of \f$ 2\pi \f$ to an angle in order to clamp it in
-  * the range \f$ [-\pi, \pi] \f$.
+  * Add or remove multiples of \f$ 2\pi \f$ to an angle in order to bring it in the range
+  * \f$ [-\pi, \pi) \f$.
   * \param[in] x Angle to be normalized.
   * \return Normalized angle.
   */
-  Real AngleInRangeSym(Real x)
+  inline Real AngleInRangeSym(Real const x)
   {
-    x = std::fmod(x, PIMUL2);
-    while (x < -PI) {x += PIMUL2;}
-    while (x > PI) {x -= PIMUL2;}
-    return x;
+    Real const y{AngleInRange(x + PI) - PI};
+    return y;
   }
+
+  /**
+  * Compute the (signed) smallest difference between two angles, *i.e.*, the angle
+  * \f$ \delta \in [-\pi, \pi) \f$ such that \f$ a = b + \delta \f$ modulo \f$ 2\pi \f$.
+  * \param[in] a First angle.
+  * \param[in] b Second angle.
+  * \return The angle difference \f$ a - b \f$ in \f$ [-\pi, \pi) \f$.
+  */
+  inline Real AngleDifference(Real const a, Real const b) {return AngleInRangeSym(a - b);}
 
   /*\
-   |   ____  _     _
-   |  |  _ \(_)___| |_ __ _ _ __   ___ ___
-   |  | | | | / __| __/ _` | '_ \ / __/ _ \
-   |  | |_| | \__ \ || (_| | | | | (_|  __/
-   |  |____/|_|___/\__\__,_|_| |_|\___\___|
+   |   _   _       _ _
+   |  | | | |_ __ (_) |_ ___
+   |  | | | | '_ \| | __/ __|
+   |  | |_| | | | | | |_\__ \
+   |   \___/|_| |_|_|\__|___/
    |
   \*/
 
-  static Real const AU_TO_KM{1.49597870707e+08}; /**< One astronomical unit in kilometers /f$ 1 \text{AU} = 1.49597870707 \times 10^8 \text{km} \f$. */
-  static Real const KM_TO_AU{1.0/AU_TO_KM};      /**< One kilometer in astronomical units /f$ 1 \text{km} = 1.49597870707 \times 10^{-8} \text{AU} \f$. */
-  static Real const KM_TO_M{1000.0};             /**< One kilometer in meters /f$ 1 \text{km} = 1000 \text{m} \f$. */
-  static Real const M_TO_KM{1.0/KM_TO_M};        /**< One meter in kilometers /f$ 1 \text{m} = 10^{-3} \text{km} \f$. */
-  static Real const AU_TO_M{AU_TO_KM*KM_TO_M};   /**< One astronomical unit in meters /f$ 1 \text{AU} = 1.49597870707 \times 10^8 \times 1000 \text{m} \f$. */
-  static Real const M_TO_AU{AU_TO_KM*KM_TO_M};   /**< One meter in astronomical units /f$ 1 \text{m} = 1.49597870707 \times 10^{-8} \text{AU} \f$. */
+  // Length units
+  inline constexpr Real AU_TO_KM{1.49597870707e+08};  /**< One astronomical unit in kilometers, \f$ 1 \, \text{AU} = 1.49597870707 \times 10^8 \, \text{km} \f$. */
+  inline constexpr Real KM_TO_AU{1.0/AU_TO_KM};       /**< One kilometer in astronomical units. */
+  inline constexpr Real KM_TO_M{1000.0};              /**< One kilometer in meters. */
+  inline constexpr Real M_TO_KM{1.0/KM_TO_M};         /**< One meter in kilometers. */
+  inline constexpr Real AU_TO_M{AU_TO_KM*KM_TO_M};    /**< One astronomical unit in meters. */
+  inline constexpr Real M_TO_AU{1.0/AU_TO_M};         /**< One meter in astronomical units. */
 
   // Time units
-  static Real const DAY_TO_SEC{86400.0};        /**< One day in seconds /f$ 1 \text{day} = 86400 \text{s} \f$. */
-  static Real const SEC_TO_DAY{1.0/DAY_TO_SEC}; /**< One second in days /f$ 1 \text{s} = 86400 \times 10^{-1} \text{day} \f$. */
+  inline constexpr Real DAY_TO_SEC{86400.0};        /**< One day in seconds, \f$ 1 \, \text{day} = 86400 \, \text{s} \f$. */
+  inline constexpr Real SEC_TO_DAY{1.0/DAY_TO_SEC}; /**< One second in days. */
 
-  static Real const KG_M_SEC2_TO_KG_AU_DAY2{M_TO_AU/(SEC_TO_DAY*SEC_TO_DAY)}; // Kg * m/s^2 => Kg * UA / day^2
+  // Accelerations
+  inline constexpr Real M_S2_TO_AU_DAY2{M_TO_AU*DAY_TO_SEC*DAY_TO_SEC}; /**< One \f$ \text{m}/\text{s}^2 \f$ in \f$ \text{AU}/\text{day}^2 \f$. */
+  inline constexpr Real GRAVITY_M_S2{9.80665};                          /**< Standard gravity in \f$ \text{m}/\text{s}^2 \f$. */
+  inline constexpr Real GRAVITY_AU_DAY2{GRAVITY_M_S2*M_S2_TO_AU_DAY2};  /**< Standard gravity in \f$ \text{AU}/\text{day}^2 \f$. */
 
-  static Real const gravity_kg_m_s2{9.80665};
-  static Real const gravity_kg_AU_DAY2{gravity_kg_m_s2*KG_M_SEC2_TO_KG_AU_DAY2};
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+  /** \param[in] x Length (km). \return Length (m). */
+  inline constexpr Real KM_To_M(Real const x) {return x*KM_TO_M;}
+  /** \param[in] x Length (m). \return Length (km). */
+  inline constexpr Real M_To_KM(Real const x) {return x*M_TO_KM;}
+  /** \param[in] x Length (km). \return Length (AU). */
+  inline constexpr Real KM_To_AU(Real const x) {return x*KM_TO_AU;}
+  /** \param[in] x Length (AU). \return Length (km). */
+  inline constexpr Real AU_To_KM(Real const x) {return x*AU_TO_KM;}
+  /** \param[in] x Length (m). \return Length (AU). */
+  inline constexpr Real M_To_AU(Real const x) {return x*M_TO_AU;}
+  /** \param[in] x Length (AU). \return Length (m). */
+  inline constexpr Real AU_To_M(Real const x) {return x*AU_TO_M;}
 
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  Real KM_To_M(Real x) {return x * KM_TO_M;}
-  Real M_To_KM(Real x) {return x * M_TO_KM;}
+  /** \param[in] x Velocity (km/s). \return Velocity (m/s). */
+  inline constexpr Real KM_S_To_M_S(Real const x) {return x*KM_TO_M;}
+  /** \param[in] x Velocity (m/s). \return Velocity (km/s). */
+  inline constexpr Real M_S_To_KM_S(Real const x) {return x*M_TO_KM;}
+  /** \param[in] x Velocity (km/s). \return Velocity (AU/s). */
+  inline constexpr Real KM_S_To_AU_S(Real const x) {return x*KM_TO_AU;}
+  /** \param[in] x Velocity (AU/s). \return Velocity (km/s). */
+  inline constexpr Real AU_S_To_KM_S(Real const x) {return x*AU_TO_KM;}
+  /** \param[in] x Velocity (m/s). \return Velocity (AU/s). */
+  inline constexpr Real M_S_To_AU_S(Real const x) {return x*M_TO_AU;}
+  /** \param[in] x Velocity (AU/s). \return Velocity (m/s). */
+  inline constexpr Real AU_S_To_M_S(Real const x) {return x*AU_TO_M;}
+  /** \param[in] x Velocity (m/s). \return Velocity (AU/day). */
+  inline constexpr Real M_S_To_AU_DAY(Real const x) {return x*(M_TO_AU*DAY_TO_SEC);}
+  /** \param[in] x Velocity (AU/day). \return Velocity (m/s). */
+  inline constexpr Real AU_DAY_To_M_S(Real const x) {return x*(AU_TO_M/DAY_TO_SEC);}
+  /** \param[in] x Velocity (km/s). \return Velocity (AU/day). */
+  inline constexpr Real KM_S_To_AU_DAY(Real const x) {return x*(KM_TO_AU*DAY_TO_SEC);}
+  /** \param[in] x Velocity (AU/day). \return Velocity (km/s). */
+  inline constexpr Real AU_DAY_To_KM_S(Real const x) {return x*(AU_TO_KM/DAY_TO_SEC);}
+  /** \param[in] x Velocity (m/s). \return Velocity (km/day). */
+  inline constexpr Real M_S_To_KM_DAY(Real const x) {return x*(M_TO_KM*DAY_TO_SEC);}
+  /** \param[in] x Velocity (km/day). \return Velocity (m/s). */
+  inline constexpr Real KM_DAY_To_M_S(Real const x) {return x*(KM_TO_M/DAY_TO_SEC);}
 
-  Real KM_To_AU(Real x) {return x * KM_TO_AU;}
-  Real AU_To_KM(Real x) {return x * AU_TO_KM;}
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  Real M_To_AU(Real x) {return x * M_TO_AU;}
-  Real AU_To_M(Real x) {return x * AU_TO_M;}
+  /** \param[in] x Acceleration (AU/day²). \return Acceleration (km/s²). */
+  inline constexpr Real AU_DAY2_To_KM_S2(Real const x) {return x*(AU_TO_KM/(DAY_TO_SEC*DAY_TO_SEC));}
+  /** \param[in] x Jerk (AU/day³). \return Jerk (km/s³). */
+  inline constexpr Real AU_DAY3_To_KM_S3(Real const x) {return x*(AU_TO_KM/(DAY_TO_SEC*DAY_TO_SEC*DAY_TO_SEC));}
 
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  Real KM_S_To_M_S(Real x) {return x * KM_TO_M;}
-  Real M_S_To_KM_S(Real x) {return x * M_TO_KM;}
-
-  Real KM_S_To_AU_S(Real x) {return x * (KM_TO_AU/SEC_TO_DAY);}
-  Real AU_S_To_KM_S(Real x) {return x * (AU_TO_KM*DAY_TO_SEC);}
-
-  Real M_S_To_AU_S(Real x) {return x * (M_TO_AU/SEC_TO_DAY);}
-  Real AU_S_To_M_S(Real x) {return x * (AU_TO_M*DAY_TO_SEC);}
-
-  Real M_S_To_AU_DAY(Real x) {return x * (M_TO_AU/DAY_TO_SEC);}
-  Real AU_DAY_To_M_S(Real x) {return x * (AU_TO_M*DAY_TO_SEC);}
-
-  Real KM_S_To_AU_DAY(Real x) {return x * (KM_TO_AU/DAY_TO_SEC);}
-  Real AU_DAY_To_KM_S(Real x) {return x * (AU_TO_KM*DAY_TO_SEC);}
-
-  Real M_S_To_KM_DAY(Real x) {return x * (M_TO_KM/DAY_TO_SEC);}
-  Real KM_DAY_To_M_S(Real x) {return x * (KM_TO_M*DAY_TO_SEC);}
-
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-  Real AU_DAY2_To_KM_S2(Real x) {return x * (AU_TO_KM/(DAY_TO_SEC*DAY_TO_SEC));}
-
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-  Real AU_DAY3_To_KM_S3(Real x) {return x * (AU_TO_KM/(DAY_TO_SEC*DAY_TO_SEC*DAY_TO_SEC));}
-
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-  Real KM3_S2_To_KM3_DAY2(Real x) {return x * (1.0/(SEC_TO_DAY*SEC_TO_DAY));}
-
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-  Real KM3_S2_To_AU3_DAY2(Real x) {return x * (1.0/(AU_TO_KM*AU_TO_KM*AU_TO_KM)/(SEC_TO_DAY*SEC_TO_DAY));}
+  /** \param[in] x Gravitational parameter (km³/s²). \return Gravitational parameter (km³/day²). */
+  inline constexpr Real KM3_S2_To_KM3_DAY2(Real const x) {return x*(DAY_TO_SEC*DAY_TO_SEC);}
+  /** \param[in] x Gravitational parameter (km³/s²). \return Gravitational parameter (AU³/day²). */
+  inline constexpr Real KM3_S2_To_AU3_DAY2(Real const x) {return x*(KM_TO_AU*KM_TO_AU*KM_TO_AU*DAY_TO_SEC*DAY_TO_SEC);}
 
   /*\
    |   _____ _
@@ -190,91 +208,72 @@ namespace Astro {
   \*/
 
   /**
-  * Compute the Julian Date (JD) from a calendar date.
+  * Compute the Julian Date (JD) at 0h of a Gregorian calendar date (Meeus, *Astronomical
+  * Algorithms*, Chapter 7).
   * \param[in] year Year.
   * \param[in] month Month.
   * \param[in] day Day.
   * \return Julian Date.
   */
-  Real JulianDate(Integer year, Integer month, Integer day)
+  inline Real JulianDate(Integer year, Integer month, Integer const day)
   {
-    if (month <= 2)
-    {
-      year -= 1;
+    if (month <= 2) {
+      year  -= 1;
       month += 12;
     }
-    Integer A{year / 100};
-    Integer B{2 - A + (A / 4)};
-    Real JD{std::floor(365.25 * (year + 4716))
-            + std::floor(30.6001 * (month + 1))
-            + day + B - 1524.5};
-    return JD;
+    Integer const A{year/100};
+    Integer const B{2 - A + A/4};
+    return std::floor(365.25*(year + 4716)) + std::floor(30.6001*(month + 1)) + day + B - 1524.5;
   }
 
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
   /**
-  * Compute the Modified Julian Date (MJD) from a calendar date.
+  * Compute the Modified Julian Date (MJD) at 0h of a Gregorian calendar date.
   * \param[in] year Year.
   * \param[in] month Month.
   * \param[in] day Day.
   * \return Modified Julian Date.
   */
-  Real ModifiedJulianDate(Integer year, Integer month, Integer day)
+  inline Real ModifiedJulianDate(Integer const year, Integer const month, Integer const day)
   {
-    return JulianDate(year, month, day) - Real{2400000.5};
+    return JulianDate(year, month, day) - 2400000.5;
   }
 
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
   /**
-  * Convert a Julian Date (JD) to calendar date.
+  * Convert a Julian Date (JD) to the calendar date (the fraction of the day is discarded).
   * \param[in] JD Julian Date.
   * \param[out] year Year.
   * \param[out] month Month.
   * \param[out] day Day.
   */
-  void JD_To_Date(Real JD, Integer & year, Integer & month, Integer & day)
+  inline void JD_To_Date(Real const JD, Integer & year, Integer & month, Integer & day)
   {
-    Integer Z{Integer(std::floor(JD + 0.5))};
-    Real F{(JD + 0.5) - Z};
+    Integer const Z{static_cast<Integer>(std::floor(JD + 0.5))};
+    Real const F{(JD + 0.5) - Z};
     Integer A{Z};
-    if (Z >= 2299161)
-    {
-      Integer alpha{Integer((Z - 1867216.25) / 36524.25)};
-      A = Z + 1 + alpha - alpha / 4;
+    if (Z >= 2299161) {
+      Integer const alpha{static_cast<Integer>((Z - 1867216.25)/36524.25)};
+      A = Z + 1 + alpha - alpha/4;
     }
-    Integer B{A + 1524};
-    Integer C{Integer((B - 122.1) / 365.25)};
-    Integer D{Integer(365.25 * C)};
-    Integer E{Integer((B - D) / 30.6001)};
-    Real dayD{B - D - std::floor(30.6001 * E) + F};
-    day = Integer(dayD);
-    if (E < 14)
-      month = E - 1;
-    else
-      month = E - 13;
-    if (month > 2)
-      year = C - 4716;
-    else
-      year = C - 4715;
+    Integer const B{A + 1524};
+    Integer const C{static_cast<Integer>((B - 122.1)/365.25)};
+    Integer const D{static_cast<Integer>(365.25*C)};
+    Integer const E{static_cast<Integer>((B - D)/30.6001)};
+    day   = static_cast<Integer>(B - D - std::floor(30.6001*E) + F);
+    month = E < 14 ? E - 1 : E - 13;
+    year  = month > 2 ? C - 4716 : C - 4715;
   }
 
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
   /**
-  * Convert a Modified Julian Date (MJD) to calendar date.
+  * Convert a Modified Julian Date (MJD) to the calendar date (the fraction of the day is discarded).
   * \param[in] MJD Modified Julian Date.
   * \param[out] year Year.
   * \param[out] month Month.
   * \param[out] day Day.
   */
-  void MJD_To_Date(Real MJD, Integer & year, Integer & month, Integer & day)
+  inline void MJD_To_Date(Real const MJD, Integer & year, Integer & month, Integer & day)
   {
-    JD_To_Date(MJD + Real{2400000.5}, year, month, day);
+    JD_To_Date(MJD + 2400000.5, year, month, day);
   }
-
-  // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 } // namespace Astro
 

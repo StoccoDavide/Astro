@@ -8,32 +8,38 @@
 # e-mail: davide.stocco@unitn.it                               e-mail: enrico.bertolazzi@unitn.it #
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
-include(AstroCatch2)
+include(AstroGTest)
 
-file(GLOB_RECURSE ANOMALY_TESTS "${CMAKE_CURRENT_SOURCE_DIR}/Anomaly/test_*.cc")
-add_executable(test_anomaly ${ANOMALY_TESTS})
-target_link_libraries(test_anomaly PRIVATE Astro Catch2::Catch2WithMain)
+# Add a GoogleTest executable built from all the test_*.cc files of a directory, and register it
+# with CTest (one CTest test per executable, as in Sandals). The recorded CppAD functions are much slower without optimization, so the tests
+# are always compiled with optimizations (the assertions stay enabled in Debug builds).
+function(astro_add_test NAME DIRECTORY)
+  file(GLOB SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/${DIRECTORY}/test_*.cc")
+  add_executable(${NAME} ${SOURCES})
+  target_link_libraries(${NAME} PRIVATE Astro ${ARGN} GTest::gtest_main)
+  target_compile_options(${NAME} PRIVATE $<$<CONFIG:Debug>:-O2>)
+  add_test(NAME ${NAME} COMMAND ${NAME})
+  set_tests_properties(${NAME} PROPERTIES TIMEOUT 1800)
+endfunction()
 
-file(GLOB_RECURSE TEST_SUNEARTHMOON "${CMAKE_CURRENT_SOURCE_DIR}/SunEarthMoon/test_*.cc")
-add_executable(test_sunearthmoon ${TEST_SUNEARTHMOON})
-target_link_libraries(test_sunearthmoon PRIVATE Astro)
+astro_add_test(test_utilities   Utilities)
+astro_add_test(test_anomaly     Anomaly)
+astro_add_test(test_conversions Conversions)
+astro_add_test(test_dynamics    Dynamics)
+astro_add_test(test_orbit       Orbit)
 
-file(GLOB_RECURSE ORBIT_BODY "${CMAKE_CURRENT_SOURCE_DIR}/Body/test_*.cc")
-add_executable(test_body ${ORBIT_BODY})
-target_link_libraries(test_body PRIVATE Astro)
-
-if(ASTRO_ENABLE_PLOTTING)
-  #file(GLOB_RECURSE ORBIT_TESTS "${CMAKE_CURRENT_SOURCE_DIR}/Orbit/test_*.cc")
-  #add_executable(test_orbit ${ORBIT_TESTS})
-  #target_link_libraries(test_orbit PRIVATE Astro)
-
-  #file(GLOB_RECURSE ORBIT_PLOTTING "${CMAKE_CURRENT_SOURCE_DIR}/Plotting/test_*.cc")
-  #add_executable(test_plotting ${ORBIT_PLOTTING})
-  #target_link_libraries(test_plotting PRIVATE Astro)
-
-  #file(GLOB_RECURSE ORBIT_MAGNETICFIELD "${CMAKE_CURRENT_SOURCE_DIR}/MagneticField/test_*.cc")
-  #add_executable(test_magneticfield ${ORBIT_MAGNETICFIELD})
-  #target_link_libraries(test_magneticfield PRIVATE Astro)
+if(TARGET Sandals::CppAD)
+  astro_add_test(test_derivatives Derivatives Sandals::CppAD)
+  astro_add_test(test_formation   Formation Sandals::CppAD)
+  # The collocation stores the blocks of each interval in fixed-size matrices, which exceed the
+  # default Eigen stack allocation limit (128 KiB) for formations of four satellites
+  target_compile_definitions(test_formation PRIVATE EIGEN_STACK_ALLOCATION_LIMIT=1048576)
+  if(TARGET Sandals::Ipopt)
+    astro_add_test(test_formation_ocp FormationOCP Sandals::CppAD Sandals::Ipopt)
+    # The collocation stores the blocks of each interval in fixed-size matrices, which exceed the
+    # default Eigen stack allocation limit (128 KiB) for formations of four satellites
+    target_compile_definitions(test_formation_ocp PRIVATE EIGEN_STACK_ALLOCATION_LIMIT=1048576)
+  endif()
 else()
-  message(STATUS "Astro: Root plotting disabled, skipping tests involving plotting")
+  message(STATUS "Astro: CppAD not available, skipping the derivatives and formation tests")
 endif()

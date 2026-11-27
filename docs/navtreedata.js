@@ -25,19 +25,38 @@
 var NAVTREE =
 [
   [ "Astro", "index.html", [
-    [ "Installation", "index.html#autotoc_md1", [
-      [ "Quick and dirty", "index.html#autotoc_md2", null ],
-      [ "CMake", "index.html#autotoc_md3", null ]
+    [ "Features", "index.html#autotoc_md1", null ],
+    [ "Installation", "index.html#autotoc_md2", [
+      [ "Dependencies", "index.html#autotoc_md3", null ],
+      [ "Building and testing", "index.html#autotoc_md4", null ],
+      [ "CMake", "index.html#autotoc_md5", null ]
     ] ],
-    [ "Authors", "index.html#autotoc_md4", null ],
-    [ "License", "index.html#autotoc_md5", null ],
+    [ "Authors", "index.html#autotoc_md6", null ],
+    [ "License", "index.html#autotoc_md7", null ],
+    [ "Orbital coordinates and equations of motion", "coordinates.html", [
+      [ "Modified equinoctial elements", "coordinates.html#coordinates_equinoctial", null ],
+      [ "Quaternionic elements", "coordinates.html#coordinates_quaternionic", null ],
+      [ "Validation", "coordinates.html#coordinates_validation", null ]
+    ] ],
+    [ "Formation flying as a DAE", "formation.html", [
+      [ "Geometry", "formation.html#formation_geometry", null ],
+      [ "Formation keeping: the DAE with Lagrange multipliers", "formation.html#formation_dae", [
+        [ "What is the control if the positions are fixed?", "formation.html#formation_controls", null ]
+      ] ],
+      [ "Free orientation", "formation.html#formation_orientation", null ],
+      [ "Formation reconfiguration", "formation.html#formation_reconfiguration", null ],
+      [ "Usage", "formation.html#formation_usage", null ],
+      [ "Example and plots", "formation.html#formation_example", null ],
+      [ "Related work", "formation.html#formation_related", null ]
+    ] ],
     [ "Namespaces", "namespaces.html", [
       [ "Namespace List", "namespaces.html", "namespaces_dup" ],
       [ "Namespace Members", "namespacemembers.html", [
-        [ "All", "namespacemembers.html", null ],
+        [ "All", "namespacemembers.html", "namespacemembers_dup" ],
         [ "Functions", "namespacemembers_func.html", null ],
         [ "Variables", "namespacemembers_vars.html", null ],
-        [ "Typedefs", "namespacemembers_type.html", null ]
+        [ "Typedefs", "namespacemembers_type.html", null ],
+        [ "Enumerations", "namespacemembers_enum.html", null ]
       ] ]
     ] ],
     [ "Classes", "annotated.html", [
@@ -45,8 +64,8 @@ var NAVTREE =
       [ "Class Index", "classes.html", null ],
       [ "Class Hierarchy", "hierarchy.html", "hierarchy" ],
       [ "Class Members", "functions.html", [
-        [ "All", "functions.html", null ],
-        [ "Functions", "functions_func.html", null ],
+        [ "All", "functions.html", "functions_dup" ],
+        [ "Functions", "functions_func.html", "functions_func" ],
         [ "Variables", "functions_vars.html", null ],
         [ "Typedefs", "functions_type.html", null ]
       ] ]
@@ -64,10 +83,12 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "_astro_8hh.html",
-"namespace_astro.html#a11ef0cbfde7f41635bcf06d22da153a4",
-"struct_astro_1_1_orbital_elements_1_1_cartesian.html#a5695fe7e609e03b0f2f7f25bd5e6137e"
+"class_astro_1_1_formation_1_1_reconfiguration.html#a113f0edd306a54b34ce1fc3bc694d3a2",
+"hierarchy.html",
+"namespace_astro_1_1_planets.html#a1f1affd7d9a7494e8ece233cdbf99c1a",
+"struct_astro_1_1_orbital_elements_1_1_keplerian.html#a06cf1d35ca5962ad835ff1f6f3fdaff7"
 ];
 
-var SYNCONMSG = 'click to disable panel synchronization';
-var SYNCOFFMSG = 'click to enable panel synchronization';
-var LISTOFALLMEMBERS = 'List of all members';
+const SYNCONMSG = 'click to disable panel synchronization';
+const SYNCOFFMSG = 'click to enable panel synchronization';
+const LISTOFALLMEMBERS = 'List of all members';

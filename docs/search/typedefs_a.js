@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['translate_0',['Translate',['../namespace_astro.html#ae8e7952781ea4f7123ad68c38ab30077',1,'Astro']]],
-  ['type_1',['Type',['../namespace_astro.html#a9ddaecb7b6cccaa1d57e443e86e7c5f0',1,'Astro']]]
+  ['quaternion_0',['Quaternion',['../namespace_astro.html#a1092eb69942d75f088455d5842836db5',1,'Astro']]],
+  ['quaternionic_1',['Quaternionic',['../class_astro_1_1_orbit.html#ad563e5452dacc6979a0a4e36402ff261',1,'Astro::Orbit']]]
 ];

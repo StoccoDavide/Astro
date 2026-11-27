@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['integer_0',['Integer',['../namespace_astro.html#a2abb027fdf4847d2c58d32f5aa8f0d13',1,'Astro']]]
+  ['factor_0',['Factor',['../namespace_astro.html#ae3f70cb0e95f84b0ee8102fba6ddea66',1,'Astro']]]
 ];
