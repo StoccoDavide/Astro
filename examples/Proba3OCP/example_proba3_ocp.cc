@@ -15,14 +15,15 @@
 //
 //   example_proba3_ocp <output_dir> [--formulation=A|Acart|B1|B2] [--model=M0|M1] [--NE=120]
 //                      [--orbits=2] [--resize-orbit=2] [--cold] [--hold-perigee] [--tol=1e-10] [--penalty=1e4]
-//                      [--resize-min=20]
+//                      [--resize-min=20] [--stage-path]
 //
 // Formulations: A, the index-2 DAE in quaternionic elements; Acart, the same DAE in Cartesian
 // coordinates; B1, an ODE with the alignment as path equalities at the mesh nodes; B2, an ODE with
 // a quadratic penalty of the alignment. Models: M0 two-body, M1 with J2. The mesh is uniform in the
 // eccentric anomaly (NE intervals per orbit), each phase meshed separately, with 20 intervals in
 // each resize window. --cold starts from the free-flight orbits (no alignment in the guess);
-// --hold-perigee joins the first two science windows through perigee (the negative check). Output:
+// --hold-perigee joins the first two science windows through perigee (the negative check);
+// --stage-path imposes the thrust bounds also at the stage points. Output:
 // <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
 
 #include <algorithm>
@@ -98,6 +99,7 @@ namespace
     Integer max_iter{3000};
     bool no_science{false};
     bool no_bounds{false};
+    bool stage_path{false}; // impose the path constraints (thrust bounds) also at the stage points
     bool check_guess{false};
     Real trust{1.0e-3};
     Real c_nominal{1.0e-3};
@@ -442,6 +444,7 @@ namespace
     NLP nlp(problem, tableau, mesh);
     nlp.enable_scaling(); // the nominal magnitudes of InertialAlignment (offsets, forces, resize rates)
     if (opt.sparse) {nlp.enable_sparsity();}
+    if (opt.stage_path) {nlp.enable_stage_path();}
     {
       Eigen::VectorXd const z0{guess_vector(nlp, mesh, xg, ug)};
       nlp.guess(z0);
@@ -613,6 +616,7 @@ int main(int argc, char ** argv)
     else if (a.starts_with("--max-iter=")) {opt.max_iter = std::stoi(value());}
     else if (a == "--no-science") {opt.no_science = true;}
     else if (a == "--no-bounds") {opt.no_bounds = true;}
+    else if (a == "--stage-path") {opt.stage_path = true;}
     else if (a == "--check-guess") {opt.check_guess = true;}
     else if (a.starts_with("--trust=")) {opt.trust = std::stod(value());}
     else if (a.starts_with("--c-nominal=")) {opt.c_nominal = std::stod(value());}

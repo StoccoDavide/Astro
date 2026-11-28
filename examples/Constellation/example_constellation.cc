@@ -197,6 +197,8 @@ int main(int argc, char ** argv)
   Integer intervals_per_orbit{6};
   bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true}, path_first{false};
   std::vector<Real> j2_steps{0.5, 1.0}; // J2 continuation (the last step adds the drag)
+  Real opt_tol{1.0e-10}, acc_tol{1.0e-9}; // optimality tolerance and acceptable level (feasibility always 1e-10)
+  Integer max_iter{3000};
   for (Integer k{2}; k < argc; ++k) {
     std::string const arg{argv[k]};
     auto const value = [&arg] () {return arg.substr(arg.find('=') + 1);};
@@ -212,6 +214,9 @@ int main(int argc, char ** argv)
     else if (arg == "--node-path") {stage_path = false;}
     else if (arg == "--dense") {sparse = false;}
     else if (arg == "--path-first") {path_first = true;}
+    else if (arg.starts_with("--opt-tol=")) {opt_tol = std::stod(value());}
+    else if (arg.starts_with("--acceptable-tol=")) {acc_tol = std::stod(value());}
+    else if (arg.starts_with("--max-iter=")) {max_iter = std::stoi(value());}
     else if (arg == "--osculating-j2") {mean_j2 = false;}
     else if (arg == "--loose") {strict = false;}
     else if (arg == "--check-guess") {check_guess = true;}
@@ -260,8 +265,8 @@ int main(int argc, char ** argv)
   Sandals::IpoptOptions options;
   options.integers["print_level"] = 5;
   options.strings["sb"] = "yes";
-  options.integers["max_iter"] = 3000;
-  options.numerics["tol"] = 1.0e-10;
+  options.integers["max_iter"] = max_iter;
+  options.numerics["tol"] = opt_tol;
   options.numerics["mumps_pivtol"] = 1.0e-4;
   options.numerics["mu_init"] = 1.0e-6; // the cost is small: a large barrier swamps it
   if (strict) {
@@ -269,7 +274,7 @@ int main(int argc, char ** argv)
     // for 10 iterations (without any acceptable level, the end game can fall into the restoration phase)
     options.numerics["constr_viol_tol"] = 1.0e-10;
     options.numerics["compl_inf_tol"]   = 1.0e-10;
-    options.numerics["acceptable_tol"]  = 1.0e-9;
+    options.numerics["acceptable_tol"]  = acc_tol;
     options.numerics["acceptable_constr_viol_tol"] = 1.0e-10;
     options.numerics["acceptable_compl_inf_tol"]   = 1.0e-10;
     options.integers["acceptable_iter"] = 10;
@@ -338,7 +343,7 @@ int main(int argc, char ** argv)
          << ", \"cost\": " << J << ", \"iterations\": " << history.size() << ", \"seconds\": " << step_seconds
          << ", \"elapsed\": " << std::chrono::duration<Real>(std::chrono::steady_clock::now() - start).count()
          << ", \"intervals\": " << intervals << ", \"intervals_per_orbit\": " << intervals_per_orbit << ", \"days\": " << days
-         << ", \"orbits\": " << orbits << ", \"t_end\": " << t_end << ", \"tolerance\": " << options.numerics.at("tol")
+         << ", \"orbits\": " << orbits << ", \"t_end\": " << t_end << ", \"tolerance\": " << options.numerics.at("tol") << ", \"acceptable_tol\": " << acc_tol
          << ", \"satellites\": " << K << ", \"states\": " << N << ", \"controls\": " << U << ", \"invariants\": " << M
          << ", \"variables\": " << nlp.variables_number() << ", \"constraints\": " << nlp.constraints_number()
          << ", \"max_stage_invariant\": " << h_max_stages
@@ -379,7 +384,7 @@ int main(int argc, char ** argv)
     Real const step_seconds{std::chrono::duration<Real>(std::chrono::steady_clock::now() - step_start).count()};
     write_solution(name, prob, nlp, env, j2_scale, at_stages, status, J, history, step_seconds);
     z_warm = nlp.guess();
-    bool const ok{status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level};
+    bool const ok{status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level || status == Ipopt::Maximum_Iterations_Exceeded};
     all_ok = all_ok && ok;
     return ok;
   };

@@ -570,6 +570,23 @@ namespace Astro
         return g;
       }
 
+      /** \return The path constraints lower bounds at the stage points: the thrust and distance bounds
+      * only, the entry rate and the node alignment being conditions at the nodes. */
+      VectorX stage_path_constraints_lower() const override
+      {
+        VectorX g{this->path_constraints_lower()};
+        g.tail(Sizes::NG - 3).setConstant(-INFTY);
+        return g;
+      }
+
+      /** \return The path constraints upper bounds at the stage points (see stage_path_constraints_lower()). */
+      VectorX stage_path_constraints_upper() const override
+      {
+        VectorX g{this->path_constraints_upper()};
+        g.tail(Sizes::NG - 3).setConstant(INFTY);
+        return g;
+      }
+
       /**
       * Evaluate the residual of the DAE with real numbers.
       * \param[in] x The states.
