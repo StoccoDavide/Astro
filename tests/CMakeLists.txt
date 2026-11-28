@@ -34,6 +34,7 @@ if(TARGET Sandals::CppAD)
   # The collocation stores the blocks of each interval in fixed-size matrices, which exceed the
   # default Eigen stack allocation limit (128 KiB) for formations of four satellites
   target_compile_definitions(test_formation PRIVATE EIGEN_STACK_ALLOCATION_LIMIT=1048576)
+  astro_add_test(test_constellation Constellation Sandals::CppAD)
   if(TARGET Sandals::Ipopt)
     astro_add_test(test_formation_ocp FormationOCP Sandals::CppAD Sandals::Ipopt)
     # The collocation stores the blocks of each interval in fixed-size matrices, which exceed the

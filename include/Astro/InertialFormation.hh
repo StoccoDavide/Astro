@@ -1,0 +1,589 @@
+/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *\
+ * Copyright (c) 2025, Davide Stocco and Enrico Bertolazzi.                                      *
+ *                                                                                               *
+ * The Astro project is distributed under the BSD 2-Clause License.                              *
+ *                                                                                               *
+ * Davide Stocco                                                               Enrico Bertolazzi *
+ * University of Trento                                                     University of Trento *
+ * e-mail: davide.stocco@unitn.it                             e-mail: enrico.bertolazzi@unitn.it *
+\* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+
+#pragma once
+
+#ifndef ASTRO_INERTIAL_FORMATION_HH
+#define ASTRO_INERTIAL_FORMATION_HH
+
+#include "Astro/Constellation.hh"
+#include "Astro/Ephemeris.hh"
+
+namespace Astro
+{
+
+  namespace Formation
+  {
+
+    /**
+    * \brief How the inertial alignment of InertialAlignment is enforced.
+    */
+    enum class Treatment : Integer {
+      DAE     = 0, /**< Index-2 DAE: Lagrange multipliers (internal force), the constraint rate as algebraic equation. */
+      NODES   = 1, /**< ODE with the alignment as path equalities at the mesh nodes. */
+      PENALTY = 2  /**< ODE with a quadratic penalty of the alignment in the cost. */
+    };
+
+    /**
+    * \brief Data of a two-spacecraft inertial formation with switched alignment phases.
+    */
+    struct AlignmentData
+    {
+      Real baseline{1.0};          /**< Nominal baseline \f$ L_0 \f$. */
+      Real resized{1.0};           /**< Baseline \f$ L_1 \f$ after the shrink of the resize. */
+      Real mass_c{1.0};            /**< Mass of the coronagraph spacecraft \f$ m_C \f$ (reference). */
+      Real mass_o{1.0};            /**< Mass of the occulter spacecraft \f$ m_O \f$. */
+      Real force_c{INFTY};         /**< Largest thrust force of the coronagraph spacecraft. */
+      Real force_o{INFTY};         /**< Largest thrust force of the occulter spacecraft. */
+      Real distance_min{0.0};      /**< Smallest separation. */
+      Real distance_max{INFTY};    /**< Largest separation. */
+      Real regularization{1.0};    /**< Weight \f$ \varepsilon \f$ of the controls acting on nothing (they vanish at the optimum for any weight). */
+      Real penalty{1.0e4};         /**< Weight \f$ \rho \f$ of the penalty (Treatment::PENALTY). */
+      Real c_nominal{1.0};         /**< Typical change of the coronagraph's states (variable scaling). */
+      Real trust{INFTY};           /**< Relative box on the elements p, f, g of the coronagraph around their initial values. */
+      std::vector<std::pair<Real, Real>> science; /**< Science windows, where the alignment holds. */
+      std::array<std::pair<Real, Real>, 2> resize{{{-2.0, -1.0}, {-2.0, -1.0}}}; /**< Shrink and expand windows. */
+    };
+
+    /**
+    * \brief Sizes of the inertial alignment problem.
+    * \tparam C The coordinates of the spacecraft.
+    * \tparam X The treatment of the alignment.
+    */
+    template <Coordinates C, Treatment X>
+    struct InertialAlignmentSizes
+    {
+      static constexpr Integer S{Dynamics::Traits<C>::SIZE};             /**< States of one spacecraft. */
+      static constexpr Integer H{Dynamics::Traits<C>::INVARIANTS};       /**< Invariants of one spacecraft. */
+      static constexpr Integer SHAPE_STATES{4};                          /**< Two resize parameters and their rates. */
+      static constexpr Integer ALGEBRAIC{X == Treatment::DAE ? 3 : 0};   /**< Multipliers (internal force). */
+      static constexpr Integer N{2*S + SHAPE_STATES + ALGEBRAIC};        /**< States. */
+      static constexpr Integer U{X == Treatment::NODES ? 14 : 11};       /**< Controls (with the dummy controls of the entry and node equalities). */
+      static constexpr Integer M{2*H + ALGEBRAIC};                       /**< Invariants. */
+      static constexpr Integer NB{N + 4};                                /**< Initial states and final resize. */
+      static constexpr Integer NG{X == Treatment::NODES ? 9 : 6};        /**< Thrust bounds, separation, entry rate (and alignment). */
+    };
+
+    /**
+    * \brief Two spacecraft (a coronagraph C and an occulter O) that hold an inertial alignment
+    * along the Sun direction in science windows, and fly freely in between: a solar coronagraph
+    * formation of the PROBA-3 class, on an eccentric orbit.
+    *
+    * In the science windows the occulter must be at the baseline \f$ L(\sigma) \f$ from the
+    * coronagraph along the Sun direction \f$ \hat{\mathbf{s}}(t) \f$ (inertial frame):
+    * \f[ \mathbf{g}(\mathbf{x}, t) = \big(\mathbf{r}_O - \mathbf{r}_C - L(\sigma)\,\hat{\mathbf{s}}(t)
+    * \big)/L_0 = \mathbf{0}, \qquad L(\sigma) = L_0 + \sigma_1(L_1 - L_0) + \sigma_2(L_0 - L_1)
+    * \text{,} \f]
+    * where \f$ \sigma_1 \f$ (shrink) and \f$ \sigma_2 \f$ (expand) move only in their windows,
+    * \f$ \sigma_s'' = \chi_s(t)\,w_s \f$, and are at rest at one at the final time (as in
+    * MultistageMorphing). The indicator \f$ \chi(t) \f$ is one in the science windows. With the
+    * Treatment::DAE, the internal force \f$ \boldsymbol{\lambda} \f$ (an algebraic state) acts as an
+    * action-reaction pair with the relative force \f$ \boldsymbol{\eta} \f$ of free flight,
+    * \f[ \mathbf{a}_C = \mathbf{u} - \frac{\boldsymbol{\lambda} + (1-\chi)\boldsymbol{\eta}}{m_C},
+    * \qquad \mathbf{a}_O = \mathbf{u} + \frac{\boldsymbol{\lambda} + (1-\chi)\boldsymbol{\eta}}{m_O}
+    * \text{,} \f]
+    * and the algebraic equation is \f$ \chi\dot{\mathbf{g}} + (1-\chi)\boldsymbol{\lambda}/\lambda_s =
+    * \mathbf{0} \f$: the index-2 formation DAE in science, \f$ \boldsymbol{\lambda} = \mathbf{0} \f$
+    * (index 1) in free flight. The invariants, projected at the mesh nodes, are the quaternion norms
+    * and \f$ \chi_n\mathbf{g} + (1 - \chi_n)\boldsymbol{\lambda}/\lambda_s \f$, with the indicator
+    * \f$ \chi_n \f$ of the closed windows: at the first node of a science window the projection puts
+    * the formation on the alignment (the end of the acquisition). With Treatment::NODES and
+    * Treatment::PENALTY the spacecraft are free (an ODE, with the inertial thrust accelerations as
+    * controls), and the alignment is a path equality at the nodes of the windows (with a dummy control
+    * elsewhere, so that the constraint rows never vanish) or the penalty \f$ \rho\chi\|\mathbf{g}\|^2
+    * \f$ in the cost.
+    *
+    * The cost is \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$, plus the
+    * regularization \f$ \varepsilon \f$ of the controls that act on nothing (\f$ \boldsymbol{\eta} \f$
+    * in science, \f$ w_s \f$ outside their windows): these controls affect nothing else, so they
+    * vanish at the optimum for any weight, and the weight (one, in the units of the cost) only keeps
+    * the Hessian well conditioned; with a tiny weight IPOPT takes huge steps along them. The path constraints bound the thrust forces of
+    * both spacecraft and the separation. The perturbations of a Constellation::Environment act on both.
+    *
+    * The states are \f$ [\mathbf{x}_C; \mathbf{d}; \sigma_1; \dot{\sigma}_1; \sigma_2;
+    * \dot{\sigma}_2; \boldsymbol{\lambda}] \f$, where the occulter is described by its scaled offset
+    * \f$ \mathbf{d} = (\mathbf{x}_O - \mathbf{x}_C)/L_0 \f$ from the coronagraph (see absolute()).
+    * \tparam C The coordinates of the spacecraft.
+    * \tparam X The treatment of the alignment.
+    */
+    template <Coordinates C, Treatment X = Treatment::DAE>
+    class InertialAlignment : public Sandals::OptimalControlProblemAD<InertialAlignment<C, X>, InertialAlignmentSizes<C, X>::N,
+      InertialAlignmentSizes<C, X>::U, InertialAlignmentSizes<C, X>::M, InertialAlignmentSizes<C, X>::NB, InertialAlignmentSizes<C, X>::NG>
+    {
+    public:
+      using Sizes = InertialAlignmentSizes<C, X>;
+      using Base  = Sandals::OptimalControlProblemAD<InertialAlignment<C, X>, Sizes::N, Sizes::U, Sizes::M, Sizes::NB, Sizes::NG>;
+      template <typename T> using StateVector     = typename Base::template StateVector<T>;
+      template <typename T> using ControlVector   = typename Base::template ControlVector<T>;
+      template <typename T> using InvariantVector = typename Base::template InvariantVector<T>;
+      template <typename T> using BoundaryVector  = typename Base::template BoundaryVector<T>;
+      template <typename T> using PathVector      = typename Base::template PathVector<T>;
+      using VectorF = typename Base::VectorF;
+      using VectorU = typename Base::VectorU;
+      using VectorX = typename Base::VectorX;
+
+      static constexpr Integer S{Sizes::S};                       /**< States of one spacecraft. */
+      static constexpr Integer SHAPE{2*S};                        /**< Index of the first resize parameter. */
+      static constexpr Integer MULTIPLIERS{2*S + 4};              /**< Index of the multipliers (DAE only). */
+      static constexpr bool    DAE{X == Treatment::DAE};          /**< The alignment is held by multipliers. */
+
+    private:
+      Model<C, 2>                  m_model;       /**< The two spacecraft (C first). */
+      AlignmentData                m_data;        /**< Mission data. */
+      Ephemeris::SunAnalytic       m_sun;         /**< Sun direction. */
+      Constellation::Environment   m_environment; /**< Perturbations. */
+      Real                         m_lambda_scale; /**< Scale of the internal force. */
+      Real                         m_epsilon;     /**< Scale \f$ \varepsilon = L_0 \f$ of the relative states. */
+      VectorF                      m_x_ini;       /**< Initial states. */
+
+    public:
+      /**
+      * Class constructor.
+      * \param[in] t_data The mission data (masses, bounds, windows).
+      * \param[in] t_sun The Sun direction.
+      * \param[in] t_environment The perturbations.
+      * \param[in] t_cart_c The initial Cartesian state of the coronagraph spacecraft.
+      * \param[in] t_cart_o The initial Cartesian state of the occulter spacecraft.
+      * \param[in] t_t_end The final time (the initial time is zero).
+      */
+      InertialAlignment(AlignmentData const & t_data, Ephemeris::SunAnalytic const & t_sun, Constellation::Environment const & t_environment,
+        Vector6 const & t_cart_c, Vector6 const & t_cart_o, Real const t_t_end)
+        : Base(std::string("InertialAlignment") + Dynamics::Traits<C>::name() + std::to_string(static_cast<Integer>(X)), 0.0, t_t_end),
+          m_model(1.0, Vector2(t_data.mass_c, t_data.mass_o)), m_data(t_data), m_sun(t_sun), m_environment(t_environment),
+          m_lambda_scale(t_data.force_o), m_epsilon(t_data.baseline)
+      {
+        this->m_x_ini.setZero();
+        this->m_x_ini.template head<2*S>() = this->relative(this->m_model.states({t_cart_c, t_cart_o}));
+
+        // Scaling: elements of order one, the resize rates of the windows, forces of the occulter bound
+        VectorF x_nominal{VectorF::Ones()};
+        x_nominal.template head<S>() = t_data.c_nominal*this->m_model.nominal(1.0).template head<S>();
+        x_nominal.template segment<S>(S).setConstant(10.0); // offsets of up to 15 km, in baselines
+        for (Integer s{0}; s < 2; ++s) {
+          Real const h{std::max(t_data.resize[s].second - t_data.resize[s].first, 1.0e-3)};
+          x_nominal(SHAPE + 2*s + 1) = 1.0/h;
+        }
+        if constexpr (DAE) {x_nominal.template tail<3>().setConstant(t_data.force_o);}
+        VectorU u_nominal{VectorU::Ones()};
+        u_nominal.template head<6>().setConstant(t_data.force_o/t_data.mass_o);
+        if constexpr (DAE) {u_nominal.template segment<3>(3).setConstant(t_data.force_o);}
+        this->nominal(x_nominal, u_nominal);
+
+        // Bounds. The coronagraph's elements p, f, g within a box around their initial values (a trust
+        // region: the relative equations depend on the coronagraph's orbit only to second order, so
+        // the linearized problem barely resists moving it, and without the box IPOPT tries steps of
+        // tens of thousands of kilometres); the offsets within two thousand baselines; the forces and
+        // the accelerations within the coronagraph's thrust
+        VectorF x_lo{VectorF::Constant(-INFTY)}, x_up{VectorF::Constant(INFTY)};
+        if constexpr (C != Coordinates::CARTESIAN) {
+          if (std::isfinite(t_data.trust)) {
+            for (Integer k{0}; k < 3; ++k) {
+              Real const v{this->m_x_ini(k)}, w{t_data.trust*std::max(std::abs(v), 1.0)};
+              x_lo(k) = v - w; x_up(k) = v + w;
+            }
+          }
+        }
+        x_lo.template segment<S>(S).setConstant(-2000.0);
+        x_up.template segment<S>(S).setConstant(2000.0);
+        VectorU u_lo{VectorU::Constant(-INFTY)}, u_up{VectorU::Constant(INFTY)};
+        if (std::isfinite(t_data.force_c)) {
+          Real const f{2.0*t_data.force_c};
+          if constexpr (DAE) {
+            x_lo.template tail<3>().setConstant(-f); x_up.template tail<3>().setConstant(f);
+            u_lo.template head<3>().setConstant(-f/t_data.mass_c); u_up.template head<3>().setConstant(f/t_data.mass_c);
+            u_lo.template segment<3>(3).setConstant(-f); u_up.template segment<3>(3).setConstant(f);
+          } else {
+            u_lo.template head<3>().setConstant(-f/t_data.mass_c); u_up.template head<3>().setConstant(f/t_data.mass_c);
+            u_lo.template segment<3>(3).setConstant(-f/t_data.mass_o); u_up.template segment<3>(3).setConstant(f/t_data.mass_o);
+          }
+        }
+        this->x_bounds(x_lo, x_up);
+        this->u_bounds(u_lo, u_up);
+      }
+
+      /** \return The spacecraft model (coronagraph first). */
+      Model<C, 2> const & model() const {return this->m_model;}
+
+      /** \return The mission data. */
+      AlignmentData const & data() const {return this->m_data;}
+
+      /** \return The Sun direction. */
+      Ephemeris::SunAnalytic const & sun() const {return this->m_sun;}
+
+      /** \return The perturbations. */
+      Constellation::Environment const & environment() const {return this->m_environment;}
+
+      /** \return The initial states. */
+      VectorF const & x_ini() const {return this->m_x_ini;}
+
+      /*\
+       |  Relative states
+      \*/
+
+      /**
+      * The occulter is described by the offset of its states from those of the coronagraph, scaled
+      * by \f$ \varepsilon = L_0 \f$: \f$ \mathbf{d} = (\mathbf{x}_O - \mathbf{x}_C)/\varepsilon \f$
+      * (of order one to a hundred). The formation lives at \f$ 4\cdot10^{-6} \f$ of the orbit: with
+      * absolute states, every Newton step of the occulter would have to resolve a difference of
+      * \f$ 10^{-6} \f$ between two vectors of order one.
+      * \param[in] x The states.
+      * \return The absolute states \f$ [\mathbf{x}_C; \mathbf{x}_C + \varepsilon\mathbf{d}] \f$.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      VectorT<T, 2*S> absolute(StateVector<T> const & x) const
+      {
+        VectorT<T, 2*S> y;
+        y.template head<S>() = x.template head<S>();
+        y.template tail<S>() = x.template head<S>() + T(this->m_epsilon)*x.template segment<S>(S);
+        return y;
+      }
+
+      /**
+      * \param[in] y The absolute states of the two spacecraft.
+      * \return The states of the problem \f$ [\mathbf{x}_C; \mathbf{d}] \f$ (the fast angles of
+      * the two spacecraft are taken within half a turn of each other).
+      */
+      VectorT<Real, 2*S> relative(VectorT<Real, 2*S> const & y) const
+      {
+        VectorT<Real, 2*S> x;
+        x.template head<S>() = y.template head<S>();
+        VectorT<Real, S> d{y.template tail<S>() - y.template head<S>()};
+        constexpr Integer ANGLE{Dynamics::Traits<C>::ANGLE};
+        if constexpr (ANGLE >= 0) {d(ANGLE) = AngleDifference(y(S + ANGLE), y(ANGLE));}
+        x.template tail<S>() = d/this->m_epsilon;
+        return x;
+      }
+
+      /**
+      * \param[in] x The states.
+      * \param[in] i The spacecraft (0 for the coronagraph, 1 for the occulter).
+      * \return The Cartesian state of the spacecraft.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      Vector6T<T> cartesian(StateVector<T> const & x, Integer const i) const
+      {
+        return this->m_model.template cartesian<T>(this->absolute<T>(x), i);
+      }
+
+      /*\
+       |  Phases
+      \*/
+
+      /**
+      * Indicator of a union of windows.
+      * \param[in] t The time.
+      * \param[in] windows The windows.
+      * \param[in] closed Whether the windows are closed (nodes) or open at the left (stage points).
+      * \return One inside the windows, zero outside.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T indicator(T const & t, std::vector<std::pair<Real, Real>> const & windows, bool const closed) const
+      {
+        Real const tol{1.0e-9*this->t_end()};
+        T chi{0.0};
+        for (auto const & [a, b] : windows) {
+          T const lo{closed ? a - tol : a + tol}, hi{b + tol}, one{1.0}, zero{0.0};
+          if constexpr (std::is_same_v<T, Real>) {chi += (t > lo && t <= hi) ? one : zero;}
+          else {chi += CppAD::CondExpGt(t, lo, CppAD::CondExpLe(t, hi, one, zero), zero);}
+        }
+        return chi;
+      }
+
+      /** \param[in] t The time. \return The science indicator \f$ \chi(t) \f$ (stage points). \tparam T The scalar type. */
+      template <typename T> T science(T const & t) const {return this->indicator<T>(t, this->m_data.science, false);}
+
+      /** \param[in] t The time. \return The science indicator of the nodes (closed windows). \tparam T The scalar type. */
+      template <typename T> T science_node(T const & t) const {return this->indicator<T>(t, this->m_data.science, true);}
+
+      /** \param[in] t The time. \return One at the first node of a science window, zero elsewhere. \tparam T The scalar type. */
+      template <typename T>
+      T entry(T const & t) const
+      {
+        std::vector<std::pair<Real, Real>> starts;
+        for (auto const & w : this->m_data.science) {if (w.first > 0.0) {starts.push_back({w.first, w.first});}}
+        return this->indicator<T>(t, starts, true);
+      }
+
+      /** \param[in] s The resize stage. \param[in] t The time. \return The indicator \f$ \chi_s(t) \f$. \tparam T The scalar type. */
+      template <typename T> T resizing(Integer const s, T const & t) const {return this->indicator<T>(t, {this->m_data.resize[s]}, false);}
+
+      /*\
+       |  Geometry
+      \*/
+
+      /** \param[in] x The states. \return The baseline \f$ L(\sigma) \f$. \tparam T The scalar type. */
+      template <typename T>
+      T baseline(StateVector<T> const & x) const
+      {
+        Real const d{this->m_data.resized - this->m_data.baseline};
+        return this->m_data.baseline + (x(SHAPE) - x(SHAPE + 2))*d;
+      }
+
+      /**
+      * \param[in] x The states.
+      * \param[in] t The time.
+      * \return The alignment constraint \f$ \mathbf{g} \f$ (scaled by \f$ L_0 \f$).
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      Vector3T<T> alignment(StateVector<T> const & x, T const & t) const
+      {
+        Vector3T<T> const r_c{this->template cartesian<T>(x, 0).template head<3>()};
+        Vector3T<T> const r_o{this->template cartesian<T>(x, 1).template head<3>()};
+        return (r_o - r_c - this->baseline<T>(x)*this->m_sun.template direction<T>(t))*T(1.0/this->m_data.baseline);
+      }
+
+      /**
+      * \param[in] x The states.
+      * \param[in] t The time.
+      * \return The time derivative of the alignment constraint \f$ \dot{\mathbf{g}} \f$ (scaled).
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      Vector3T<T> alignment_rate(StateVector<T> const & x, T const & t) const
+      {
+        Vector3T<T> const v_c{this->template cartesian<T>(x, 0).template tail<3>()};
+        Vector3T<T> const v_o{this->template cartesian<T>(x, 1).template tail<3>()};
+        T const L_dot{(x(SHAPE + 1) - x(SHAPE + 3))*(this->m_data.resized - this->m_data.baseline)};
+        return (v_o - v_c - L_dot*this->m_sun.template direction<T>(t) - this->baseline<T>(x)*this->m_sun.template rate<T>(t))
+          *T(1.0/this->m_data.baseline);
+      }
+
+      /**
+      * \param[in] x The states.
+      * \param[in] u The controls.
+      * \param[in] t The time.
+      * \return The inertial thrust accelerations \f$ [\mathbf{a}_C; \mathbf{a}_O] \f$.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      Vector6T<T> accelerations(StateVector<T> const & x, ControlVector<T> const & u, T const & t) const
+      {
+        Vector6T<T> a;
+        if constexpr (DAE) {
+          Vector3T<T> const force{x.template tail<3>() + (1.0 - this->science<T>(t))*u.template segment<3>(3)};
+          a.template head<3>() = u.template head<3>() - force*T(1.0/this->m_data.mass_c);
+          a.template tail<3>() = u.template head<3>() + force*T(1.0/this->m_data.mass_o);
+        } else {
+          a = u.template head<6>();
+        }
+        return a;
+      }
+
+      /*\
+       |  DAE and optimal control problem (recorded by CppAD)
+      \*/
+
+      /**
+      * Evaluate the residual of the DAE.
+      * \param[in] x The states.
+      * \param[in] x_dot The states derivatives.
+      * \param[in] u The controls.
+      * \param[in] t The time.
+      * \return The residual.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      StateVector<T> dae(StateVector<T> const & x, StateVector<T> const & x_dot, ControlVector<T> const & u, T const & t) const
+      {
+        Vector6T<T> const a{this->accelerations<T>(x, u, t)};
+        VectorT<T, 6> c;
+        for (Integer i{0}; i < 2; ++i) {
+          c.template segment<3>(3*i) = a.template segment<3>(3*i)
+            + this->m_environment.template acceleration<T>(this->template cartesian<T>(x, i), 1.0);
+        }
+        // Equations of motion: the coronagraph, and the occulter offset from the difference of the two
+        // vector fields, d' = (f(x_O) - f(x_C))/epsilon
+        VectorT<T, 2*S> const y{this->absolute<T>(x)};
+        auto const field = [&y, &c] (Integer const i) {
+          Dynamics::State<C, T> const x_i{y.template segment<S>(i*S)};
+          Vector6T<T> const cart{Dynamics::to_cartesian<C, T>(x_i, 1.0)};
+          Matrix3T<T> const rtn{Conversions::rtn_frame<T>(cart.template head<3>(), cart.template tail<3>())};
+          Vector3T<T> const a_i{rtn.transpose()*c.template segment<3>(3*i)};
+          return Dynamics::eom<C, T>(x_i, a_i, 1.0);
+        };
+        VectorT<T, S> const f_c{field(0)}, f_o{field(1)};
+        StateVector<T> F;
+        F.template head<S>() = x_dot.template head<S>() - f_c;
+        F.template segment<S>(S) = x_dot.template segment<S>(S) - (f_o - f_c)*T(1.0/this->m_epsilon);
+        for (Integer s{0}; s < 2; ++s) {
+          F(SHAPE + 2*s) = x_dot(SHAPE + 2*s) - x(SHAPE + 2*s + 1);
+          F(SHAPE + 2*s + 1) = x_dot(SHAPE + 2*s + 1) - this->resizing<T>(s, t)*u(6 + s);
+        }
+        if constexpr (DAE) {
+          T const chi{this->science<T>(t)};
+          F.template tail<3>() = chi*this->alignment_rate<T>(x, t) + (1.0 - chi)*T(1.0/this->m_lambda_scale)*x.template tail<3>();
+        }
+        return F;
+      }
+
+      /**
+      * Evaluate the invariants: the quaternion norms (if any) and, for the DAE, the switched
+      * alignment \f$ \chi_n\mathbf{g} + (1-\chi_n)\boldsymbol{\lambda}/\lambda_s \f$.
+      * \param[in] x The states.
+      * \param[in] t The time.
+      * \return The invariants.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      InvariantVector<T> invariants(StateVector<T> const & x, T const & t) const
+      {
+        InvariantVector<T> h;
+        if constexpr (Sizes::H > 0) {h.template head<2*Sizes::H>() = this->m_model.template invariants<T>(this->absolute<T>(x));}
+        if constexpr (DAE) {
+          T const chi{this->science_node<T>(t)};
+          h.template tail<3>() = chi*this->alignment<T>(x, t) + (1.0 - chi)*T(1.0/this->m_lambda_scale)*x.template tail<3>();
+        }
+        return h;
+      }
+
+      /**
+      * Evaluate the thrust cost \f$ m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2 \f$.
+      * \param[in] x The states.
+      * \param[in] u The controls.
+      * \param[in] t The time.
+      * \return The thrust cost.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T effort(StateVector<T> const & x, ControlVector<T> const & u, T const & t) const
+      {
+        Vector6T<T> const a{this->accelerations<T>(x, u, t)};
+        return this->m_data.mass_c*a.template head<3>().squaredNorm() + this->m_data.mass_o*a.template tail<3>().squaredNorm();
+      }
+
+      /**
+      * Evaluate the running cost: the thrust cost, the regularization of the controls acting on
+      * nothing and, for Treatment::PENALTY, the penalty of the alignment.
+      * \param[in] x The states.
+      * \param[in] u The controls.
+      * \param[in] t The time.
+      * \return The running cost.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T running_cost(StateVector<T> const & x, ControlVector<T> const & u, T const & t) const
+      {
+        T cost{this->effort<T>(x, u, t)};
+        Real const eps{this->m_data.regularization}, m_o{this->m_data.mass_o};
+        Real const L0{this->m_data.baseline};
+        T const chi{this->science<T>(t)};
+        for (Integer s{0}; s < 2; ++s) {cost += eps*m_o*(1.0 - this->resizing<T>(s, t))*(L0*u(6 + s))*(L0*u(6 + s));}
+        if constexpr (DAE) {cost += (eps/m_o)*chi*u.template segment<3>(3).squaredNorm();}
+        {
+          Real const f{this->m_data.force_o/m_o};
+          cost += eps*m_o*f*f*u.template tail<3>().squaredNorm(); // dummy control of the entry rate
+        }
+        if constexpr (X == Treatment::NODES) {
+          Real const f{this->m_data.force_o/m_o};
+          cost += eps*m_o*f*f*u.template segment<3>(8).squaredNorm();
+        }
+        if constexpr (X == Treatment::PENALTY) {
+          Real const f{this->m_data.force_o/m_o};
+          cost += this->m_data.penalty*m_o*f*f*chi*this->alignment<T>(x, t).squaredNorm();
+        }
+        return cost;
+      }
+
+      /**
+      * Evaluate the boundary conditions: the initial states, and the resize completed at rest (or not
+      * started, if its window is not in the horizon).
+      * \param[in] x_ini The initial states.
+      * \param[in] x_end The final states.
+      * \return The boundary conditions.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      BoundaryVector<T> boundary(StateVector<T> const & x_ini, StateVector<T> const & x_end) const
+      {
+        BoundaryVector<T> b;
+        b.template head<Sizes::N>() = x_ini - this->m_x_ini.template cast<T>();
+        for (Integer s{0}; s < 2; ++s) {
+          bool const active{this->m_data.resize[s].second > this->m_data.resize[s].first && this->m_data.resize[s].first >= 0.0
+            && this->m_data.resize[s].second <= this->t_end()};
+          b(Sizes::N + 2*s) = x_end(SHAPE + 2*s) - T(active ? 1.0 : 0.0); // no window in the horizon: no resize
+          b(Sizes::N + 2*s + 1) = x_end(SHAPE + 2*s + 1);
+        }
+        return b;
+      }
+
+      /**
+      * Evaluate the path constraints: the squared thrust forces (scaled by their bounds), the squared
+      * separation (scaled by \f$ L_0^2 \f$) and, for Treatment::NODES, the switched alignment.
+      * \param[in] x The states.
+      * \param[in] u The controls.
+      * \param[in] t The time.
+      * \return The path constraints.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      PathVector<T> path(StateVector<T> const & x, ControlVector<T> const & u, T const & t) const
+      {
+        Vector6T<T> const a{this->accelerations<T>(x, u, t)};
+        Vector3T<T> const d{this->template cartesian<T>(x, 1).template head<3>() - this->template cartesian<T>(x, 0).template head<3>()};
+        PathVector<T> g;
+        Real const fc{this->m_data.force_c/this->m_data.mass_c}, fo{this->m_data.force_o/this->m_data.mass_o};
+        g(0) = a.template head<3>().squaredNorm()*T(1.0/(fc*fc));
+        g(1) = a.template tail<3>().squaredNorm()*T(1.0/(fo*fo));
+        g(2) = d.squaredNorm()*T(1.0/(this->m_data.baseline*this->m_data.baseline));
+        // Entry into science: the alignment rate is zero at the first node of each window (with g = 0
+        // from the projection, a consistent start of the index-2 DAE); elsewhere the row fixes a dummy
+        // control, so that it never vanishes
+        T const entry{this->entry<T>(t)};
+        g.template segment<3>(3) = entry*this->alignment_rate<T>(x, t) + (1.0 - entry)*u.template tail<3>();
+        if constexpr (X == Treatment::NODES) {
+          T const chi{this->science_node<T>(t)};
+          g.template segment<3>(6) = chi*this->alignment<T>(x, t) + (1.0 - chi)*u.template segment<3>(8);
+        }
+        return g;
+      }
+
+      /** \return The path constraints lower bounds. */
+      VectorX path_constraints_lower() const override
+      {
+        VectorX g(VectorX::Zero(Sizes::NG));
+        g(0) = g(1) = -INFTY;
+        Real const L{this->m_data.baseline};
+        g(2) = Power2(this->m_data.distance_min/L);
+        return g;
+      }
+
+      /** \return The path constraints upper bounds. */
+      VectorX path_constraints_upper() const override
+      {
+        VectorX g(VectorX::Zero(Sizes::NG));
+        g(0) = g(1) = 1.0;
+        Real const L{this->m_data.baseline};
+        g(2) = std::isfinite(this->m_data.distance_max) ? Power2(this->m_data.distance_max/L) : INFTY;
+        return g;
+      }
+
+      /**
+      * Evaluate the residual of the DAE with real numbers.
+      * \param[in] x The states.
+      * \param[in] x_dot The states derivatives.
+      * \param[in] u The controls.
+      * \param[in] t The time.
+      * \return The residual.
+      */
+      VectorF residual(VectorF const & x, VectorF const & x_dot, VectorU const & u, Real const t) const
+      {
+        return this->dae<Real>(x, x_dot, u, t);
+      }
+    };
+
+  } // namespace Formation
+
+} // namespace Astro
+
+#endif // ASTRO_INERTIAL_FORMATION_HH
