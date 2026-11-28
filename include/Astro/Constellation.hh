@@ -51,10 +51,21 @@ namespace Astro
       Real drag_radius{1.0};    /**< Radius \f$ r_0 \f$ of the reference density \f$ \rho_0 \f$. */
       Real scale_height{1.0};   /**< Scale height \f$ H \f$ of the atmosphere. */
       Real planet_rate{0.0};    /**< Rotation rate \f$ \omega_E \f$ of the planet (and atmosphere). */
+      bool j2_mean_inplane{false}; /**< Drop the in-plane short-period terms of \f$ J_2 \f$ (see acceleration()). */
 
       /**
       * Evaluate the perturbing acceleration in the inertial frame (the planet equator is the
-      * \f$ xy \f$ plane).
+      * \f$ xy \f$ plane). In the RTN frame \f$ (\hat{\mathbf{r}}, \hat{\mathbf{t}}, \hat{\mathbf{h}}) \f$
+      * the \f$ J_2 \f$ acceleration is \f$ -\varepsilon\,[1 - 3\hat{r}_z^2,\ 2\hat{r}_z\hat{t}_z,\
+      * 2\hat{r}_z\hat{h}_z] \f$, with \f$ \varepsilon = \tfrac{3}{2}J_2\mu R^2/r^4 \f$. With
+      * j2_mean_inplane, the in-plane terms that oscillate at twice the orbital frequency on a circular
+      * orbit, \f$ -\varepsilon\,[\tfrac{3}{2}(\hat{t}_z^2 - \hat{r}_z^2),\ 2\hat{r}_z\hat{t}_z] \f$,
+      * are dropped: to first order in \f$ J_2 \f$ they cause only short-period oscillations of the
+      * radius and of the phase (an along-track oscillation of amplitude \f$ \tfrac{1}{8}J_2(R/a)^2
+      * \sin^2 i \f$ rad), while the secular drift of the phase and the regression of the node are
+      * unchanged. This is the planning model of a constellation whose phases are held: the
+      * osculating phases of satellites at different arguments of latitude oscillate differently, and
+      * holding them exactly would cost a thrust of the order of \f$ \varepsilon\sin^2 i \f$.
       * \param[in] cart The Cartesian state \f$ [\mathbf{r}; \mathbf{v}] \f$.
       * \param[in] mu The gravitational parameter \f$ \mu \f$.
       * \return The perturbing acceleration.
@@ -67,11 +78,19 @@ namespace Astro
         Vector3T<T> const r{cart.template head<3>()}, v{cart.template tail<3>()};
         T const r2{r.squaredNorm()}, r_norm{sqrt(r2)}, z2{r(2)*r(2)/r2};
         Vector3T<T> a{Vector3T<T>::Zero()};
-        if (this->j2 != 0.0) {
+        if (this->j2 != 0.0 && !this->j2_mean_inplane) {
           T const k{-1.5*this->j2*mu*this->planet_radius*this->planet_radius/(r2*r2*r_norm)};
           a(0) += k*r(0)*(1.0 - 5.0*z2);
           a(1) += k*r(1)*(1.0 - 5.0*z2);
           a(2) += k*r(2)*(3.0 - 5.0*z2);
+        } else if (this->j2 != 0.0) {
+          T const eps{1.5*this->j2*mu*this->planet_radius*this->planet_radius/(r2*r2)};
+          Vector3T<T> const r_hat{r/r_norm};
+          Vector3T<T> const h{r.cross(v)};
+          Vector3T<T> const h_hat{h/h.norm()};
+          Vector3T<T> const t_hat{h_hat.cross(r_hat)};
+          T const rz{r_hat(2)}, tz{t_hat(2)}, hz{h_hat(2)};
+          a -= eps*((1.0 - 1.5*(rz*rz + tz*tz))*r_hat + 2.0*rz*hz*h_hat);
         }
         if (this->drag != 0.0) {
           Vector3T<T> v_r{v};

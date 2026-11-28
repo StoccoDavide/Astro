@@ -91,6 +91,7 @@ namespace
     Integer resize_orbit{2}; // the orbit of the shrink and expand (the spec has 3 of 5; 2 of 2 keeps every feature)
     bool cold{false};
     bool hold_perigee{false};
+    bool no_entry{false}; // drop the zero alignment rate at the entry of the science windows
     Real tol{1.0e-8}; // the relative equations, (f(x_O) - f(x_C))/epsilon, have a rounding floor of about 1e-9
     Real penalty{1.0e4};
     Real resize_min{20.0};
@@ -195,6 +196,7 @@ namespace
       if (ph.kind == 3) {resize_starts.push_back(ph.start);}
     }
     if (opt.no_science) {data.science.clear();}
+    data.entry_rate = !opt.no_entry;
     if (opt.hold_perigee && data.science.size() >= 2) { // join the first two science windows through perigee
       data.science[0].second = data.science[1].second;
       data.science.erase(data.science.begin() + 1);
@@ -599,6 +601,7 @@ int main(int argc, char ** argv)
     auto const value = [&a] () {return a.substr(a.find('=') + 1);};
     if (a.starts_with("--formulation=")) {opt.formulation = value();}
     else if (a.starts_with("--model=")) {opt.model = value();}
+    else if (a == "--no-entry") {opt.no_entry = true;}
     else if (a.starts_with("--NE=")) {opt.NE = std::stoi(value());}
     else if (a.starts_with("--orbits=")) {opt.orbits = std::stoi(value());}
     else if (a.starts_with("--resize-orbit=")) {opt.resize_orbit = std::stoi(value());}

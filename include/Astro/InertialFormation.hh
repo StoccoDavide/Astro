@@ -49,6 +49,7 @@ namespace Astro
       Real c_nominal{1.0};         /**< Typical change of the coronagraph's states (variable scaling). */
       Real trust{INFTY};           /**< Relative box on the elements p, f, g of the coronagraph around their initial values. */
       std::vector<std::pair<Real, Real>> science; /**< Science windows, where the alignment holds. */
+      bool entry_rate{true}; /**< Impose a zero alignment rate at the first node of each science window. */
       std::array<std::pair<Real, Real>, 2> resize{{{-2.0, -1.0}, {-2.0, -1.0}}}; /**< Shrink and expand windows. */
     };
 
@@ -310,6 +311,7 @@ namespace Astro
       T entry(T const & t) const
       {
         std::vector<std::pair<Real, Real>> starts;
+        if (!this->m_data.entry_rate) {return T(0.0);}
         for (auto const & w : this->m_data.science) {if (w.first > 0.0) {starts.push_back({w.first, w.first});}}
         return this->indicator<T>(t, starts, true);
       }

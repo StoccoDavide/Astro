@@ -14,10 +14,14 @@
 // The phases between the satellites are held by along-track forces with Lagrange multipliers
 // (Astro::Constellation::PlaneDeployment). Usage:
 //
-//   example_constellation [output_dir] [orbits] [--intervals=N]
+//   example_constellation [output_dir] [--days=10] [--intervals=6] [--mass=300] [--thrust-mN=60]
+//                         [--isp=1500] [--j2-steps=0.5,1] [--node-path] [--osculating-j2] [--loose] [--dense]
 //
-// The horizon is the given number of operational orbits (default 40), with N collocation
-// intervals per orbit (default 12). The solution is written as a CSV file (one row per mesh node
+// The horizon is the given number of days, with the given number of collocation intervals per
+// operational orbit. The thrust bound is imposed at every stage point (--node-path: only at the
+// nodes), J2 is the planning model without its in-plane short-period terms (--osculating-j2: the
+// full osculating J2), and all the IPOPT tolerances are 1e-10 (--loose: acceptable at 1e-8). Each
+// solve of the continuation (Keplerian, J2 steps, J2 and drag) is written as its own files. The solution is written as a CSV file (one row per mesh node
 // and stage point) and a JSON summary, in nondimensional units: the length unit is the radius of
 // the operational orbit (6928.137 km), the time unit the inverse of its mean motion (913.4 s).
 
@@ -25,6 +29,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 
 #include "Astro/Constellation.hh"
 #include <Sandals/Collocation.hh>
@@ -51,8 +56,9 @@ namespace
 
   /**
   * Problem data: insertion at 350 km, slots at 550 km, inclination 53 degrees; the satellites are
-  * released 0.2 degrees apart (about 23 km) and their slots are 60 degrees apart. Thrust at most
-  * 2 mm/s^2 (about 0.6 N on 300 kg, a high-power electric thruster), never below 300 km. J2, and
+  * released 0.2 degrees apart (about 23 km) and their slots are 60 degrees apart. Each satellite has
+  * 300 kg and a 60 mN Hall thruster with a specific impulse of 1500 s (about 0.9 kW): a thrust
+  * acceleration of at most 0.2 mm/s^2, never below 300 km. J2, and
   * the drag of an exponential atmosphere (3.7e-12 kg/m^3 at 400 km, scale height 58.5 km, rotating
   * with the Earth) on a ballistic coefficient C_D A/m = 0.02 m^2/kg.
   */
@@ -61,7 +67,10 @@ namespace
     ReferenceOrbit insertion{1.0, radius_of(350.0), 53.0*DEG, 0.3, 0.2};
     Real radius{radius_of(550.0)};
     Real radius_min{radius_of(300.0)};
-    Real thrust_max{2.0e-3/ACCELERATION};
+    Real mass{300.0};                    // kg
+    Real thrust{0.060};                  // N, Hall thruster (SPT-70 class)
+    Real isp{1500.0};                    // s
+    Real thrust_max{thrust/mass/ACCELERATION}; // nondimensional acceleration bound
     Environment environment{1.08263e-3, R_EARTH/LENGTH, 0.02*3.7e-12*LENGTH*1000.0, radius_of(400.0), 58.5/LENGTH,
       7.2921159e-5*TIME};
     Eigen::Vector<Real, K> release{Eigen::Vector<Real, K>::LinSpaced(0.0, (K - 1)*0.2*DEG)};
@@ -183,29 +192,47 @@ namespace
 int main(int argc, char ** argv)
 {
   std::filesystem::path const dir{argc > 1 ? argv[1] : "constellation"};
-  Real const orbits{argc > 2 ? std::stod(argv[2]) : 40.0};
-  Integer intervals_per_orbit{12};
-  bool check_guess{false};
-  Real j2_stop{1.0}; // fraction of J2 of the final solve (below one: continuation step, without drag)
-  for (Integer k{3}; k < argc; ++k) {
+  Scenario scenario;
+  Real days{10.0};
+  Integer intervals_per_orbit{6};
+  bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true};
+  std::vector<Real> j2_steps{0.5, 1.0}; // J2 continuation (the last step adds the drag)
+  for (Integer k{2}; k < argc; ++k) {
     std::string const arg{argv[k]};
-    if (arg.starts_with("--intervals=")) {intervals_per_orbit = std::stoi(arg.substr(12));}
+    auto const value = [&arg] () {return arg.substr(arg.find('=') + 1);};
+    if (arg.starts_with("--days=")) {days = std::stod(value());}
+    else if (arg.starts_with("--intervals=")) {intervals_per_orbit = std::stoi(value());}
+    else if (arg.starts_with("--mass=")) {scenario.mass = std::stod(value());}
+    else if (arg.starts_with("--thrust-mN=")) {scenario.thrust = 1.0e-3*std::stod(value());}
+    else if (arg.starts_with("--isp=")) {scenario.isp = std::stod(value());}
+    else if (arg.starts_with("--j2-steps=")) {
+      j2_steps.clear(); std::stringstream ss(value()); std::string item;
+      while (std::getline(ss, item, ',')) {j2_steps.push_back(std::stod(item));}
+    }
+    else if (arg == "--node-path") {stage_path = false;}
+    else if (arg == "--dense") {sparse = false;}
+    else if (arg == "--osculating-j2") {mean_j2 = false;}
+    else if (arg == "--loose") {strict = false;}
     else if (arg == "--check-guess") {check_guess = true;}
-    else if (arg.starts_with("--j2-stop=")) {j2_stop = std::stod(arg.substr(10));}
+    else {std::cerr << "unknown option " << arg << std::endl; return 2;}
   }
+  scenario.thrust_max = scenario.thrust/scenario.mass/ACCELERATION;
+  scenario.environment.j2_mean_inplane = mean_j2;
   std::filesystem::create_directories(dir);
 
   using Problem = PlaneDeployment<QUATERNIONIC, K>;
   using VectorF = Problem::VectorF;
   using VectorU = Problem::VectorU;
+  using NLP = Sandals::Collocation<Real, 3, Problem::Sizes::N, Problem::Sizes::U, Problem::Sizes::M>;
   constexpr Integer N{Problem::Sizes::N}, U{Problem::Sizes::U}, M{Problem::Sizes::M};
-  Scenario const scenario;
+  Real const orbits{days*86400.0/(PIMUL2*TIME)};
   Real const t_end{orbits*PIMUL2};
   Integer const intervals{static_cast<Integer>(std::round(orbits*intervals_per_orbit))};
-  Environment final_environment{scenario.environment};
-  if (j2_stop < 1.0) {final_environment.j2 *= j2_stop; final_environment.drag = 0.0;}
-  auto const problem{std::make_shared<Problem>(Model<QUATERNIONIC, K>(1.0), scenario.insertion, scenario.radius,
-    final_environment, scenario.release, scenario.slots, scenario.thrust_max, scenario.radius_min, t_end)};
+  auto const make_problem = [&] (Environment const & env) {
+    return std::make_shared<Problem>(Model<QUATERNIONIC, K>(1.0), scenario.insertion, scenario.radius,
+      env, scenario.release, scenario.slots, scenario.thrust_max, scenario.radius_min, t_end);
+  };
+  auto const problem{make_problem(scenario.environment)};
   Guess<Problem> const guess(*problem, scenario, t_end);
 
   // Residual of the DAE along the guess (derivatives by central differences), per group of rows
@@ -227,131 +254,140 @@ int main(int argc, char ** argv)
     return 0;
   }
 
-  // Two solves: first without perturbations (the Keplerian problem, which the circular orbits of the
-  // guess nearly satisfy), then with J2 and drag from its solution. The guess misses the J2
-  // oscillations of the elements, which are larger than the thrust bound: from it, IPOPT spends its
-  // first steps on large thrusts, and the simulation of the guess with Radau steps of a sixth of an
-  // orbit fails
-  std::string const name{"deployment"};
+  // Strict tolerances: every termination criterion of IPOPT at 1e-10, acceptable termination off
   Sandals::RadauIIA5Tableau<Real> const tableau;
   Sandals::IpoptOptions options;
   options.integers["print_level"] = 5;
   options.strings["sb"] = "yes";
-  options.integers["max_iter"] = 1000;
+  options.integers["max_iter"] = 3000;
   options.numerics["tol"] = 1.0e-10;
-  options.numerics["acceptable_tol"] = 1.0e-10;
   options.numerics["mumps_pivtol"] = 1.0e-4;
-  options.numerics["mu_init"] = 1.0e-6; // the cost is small (about 1e-5): a large barrier swamps it
+  options.numerics["mu_init"] = 1.0e-6; // the cost is small: a large barrier swamps it
+  if (strict) {
+    options.numerics["constr_viol_tol"] = 1.0e-10;
+    options.numerics["compl_inf_tol"]   = 1.0e-10;
+    options.integers["acceptable_iter"] = 0;
+  } else {
+    options.numerics["acceptable_tol"] = 1.0e-8;
+  }
   auto const start{std::chrono::steady_clock::now()};
 
-  std::cout << "=== " << name << "_kepler ===" << std::endl;
-  auto const kepler{std::make_shared<Problem>(Model<QUATERNIONIC, K>(1.0), scenario.insertion, scenario.radius,
-    Environment{}, scenario.release, scenario.slots, scenario.thrust_max, scenario.radius_min, t_end)};
-  Sandals::Collocation<Real, 3, N, U, M> nlp_kepler(kepler, tableau, intervals);
-  std::function<VectorF(Real const)> const x_guess{[&guess] (Real const t) -> VectorF {return guess(t);}};
-  std::function<VectorU(Real const)> const u_guess{[&guess] (Real const t) -> VectorU {return guess.controls(t);}};
-  nlp_kepler.guess(x_guess, u_guess);
-  Real J_kepler{QUIET_NAN};
-  std::vector<Sandals::IpoptIteration> history_kepler;
-  auto const status_kepler{Sandals::ipopt_solve(nlp_kepler, options, J_kepler, &history_kepler)};
-  std::cout << name << "_kepler: " << (status_kepler == Ipopt::Solve_Succeeded ? "optimal" : "NOT converged") << ", J = " << J_kepler
-            << ", " << history_kepler.size() << " iterations" << std::endl;
-
-  // Continuation in J2: the full J2 makes the elements oscillate by more than the thrust can
-  // correct in one step, and IPOPT stalls when started from the Keplerian solution; J2 is raised
-  // in steps (a quarter, a half), each solve warm-started from the previous one
-  Eigen::VectorXd z_warm{nlp_kepler.guess()};
-  Integer iterations_continuation{0};
-  for (Real const scale : {0.25, 0.5}) {
-    if (scale >= j2_stop) {break;}
-    std::cout << "=== " << name << "_j2_" << scale << " ===" << std::endl;
-    Environment partial{scenario.environment};
-    partial.j2 *= scale;
-    partial.drag = 0.0;
-    auto const step{std::make_shared<Problem>(Model<QUATERNIONIC, K>(1.0), scenario.insertion, scenario.radius,
-      partial, scenario.release, scenario.slots, scenario.thrust_max, scenario.radius_min, t_end)};
-    Sandals::Collocation<Real, 3, N, U, M> nlp_step(step, tableau, intervals);
-    nlp_step.guess(z_warm);
-    Real J_step{QUIET_NAN};
-    std::vector<Sandals::IpoptIteration> history_step;
-    auto const status_step{Sandals::ipopt_solve(nlp_step, options, J_step, &history_step)};
-    std::cout << name << "_j2_" << scale << ": " << (status_step == Ipopt::Solve_Succeeded ? "optimal" : "NOT converged")
-              << ", J = " << J_step << ", " << history_step.size() << " iterations" << std::endl;
-    iterations_continuation += static_cast<Integer>(history_step.size());
-    z_warm = nlp_step.guess();
-  }
-
-  std::cout << "=== " << name << " ===" << std::endl;
-  Sandals::Collocation<Real, 3, N, U, M> nlp(problem, tableau, intervals);
-  nlp.guess(z_warm);
-  Real J{QUIET_NAN};
-  std::vector<Sandals::IpoptIteration> history;
-  auto const status{Sandals::ipopt_solve(nlp, options, J, &history)};
-  Real const seconds{std::chrono::duration<Real>(std::chrono::steady_clock::now() - start).count()};
-
-  // Solution at the nodes and at the stage points
-  auto const & z{nlp.guess()};
-  auto const & mesh{nlp.t_mesh()};
-  std::ofstream csv(dir / (name + ".csv"));
-  csv.precision(17);
-  csv << "t,node";
-  for (Integer i{0}; i < K; ++i) {csv << ",alt" << i << ",phase" << i << ",T" << i << ",Tr" << i << ",Tt" << i << ",Tn" << i;}
-  for (Integer i{0}; i < K; ++i) {csv << ",rx" << i << ",ry" << i << ",rz" << i << ",vx" << i << ",vy" << i << ",vz" << i;}
-  for (Integer i{0}; i < K; ++i) {csv << ",Px" << i << ",Py" << i << ",Pz" << i;}
-  for (Integer j{0}; j < U; ++j) {csv << ",u" << j;}
-  for (Integer j{0}; j < N; ++j) {csv << ",s" << j;}
-  for (Integer j{0}; j < M; ++j) {csv << ",h" << j;}
-  csv << "\n";
-  auto const write = [&] (Real const t, bool const node, VectorF const & x, VectorU const & u) {
-    csv << t << "," << node;
-    auto const T{problem->template thrust<Real>(x, u)};
-    for (Integer i{0}; i < K; ++i) {
-      Vector6 const cart{problem->model().template cartesian<Real>(x, i)};
-      Real const phase{x(i*Problem::SIZE + Problem::ANGLE) - x(Problem::ANGLE)}; // from satellite 0
-      csv << "," << (cart.head<3>().norm()*LENGTH - R_EARTH) << "," << phase << "," << T.template segment<3>(3*i).norm()
-          << "," << T(3*i) << "," << T(3*i + 1) << "," << T(3*i + 2);
-    }
-    for (Integer i{0}; i < K; ++i) {
-      Vector6 const cart{problem->model().template cartesian<Real>(x, i)};
-      for (Integer c{0}; c < 6; ++c) {csv << "," << cart(c);}
-    }
-    auto const P{problem->template perturbations<Real>(x)};
-    for (Integer c{0}; c < 3*K; ++c) {csv << "," << P(c);}
-    for (Integer j{0}; j < U; ++j) {csv << "," << u(j);}
-    for (Integer j{0}; j < N; ++j) {csv << "," << x(j);}
-    auto const h{problem->template invariants<Real>(x, t)};
-    for (Integer j{0}; j < M; ++j) {csv << "," << h(j);}
+  // Solution of one step at the nodes and at the stage points (CSV) and its summary (JSON)
+  auto const write_solution = [&] (std::string const & name, std::shared_ptr<Problem> const & prob, NLP const & nlp,
+    Environment const & env, Real const j2_scale, Ipopt::ApplicationReturnStatus const status, Real const J,
+    std::vector<Sandals::IpoptIteration> const & history, Real const step_seconds) {
+    auto const & z{nlp.guess()};
+    auto const & mesh{nlp.t_mesh()};
+    std::ofstream csv(dir / (name + ".csv"));
+    csv.precision(17);
+    csv << "t,node";
+    for (Integer i{0}; i < K; ++i) {csv << ",alt" << i << ",phase" << i << ",T" << i << ",Tr" << i << ",Tt" << i << ",Tn" << i;}
+    for (Integer i{0}; i < K; ++i) {csv << ",rx" << i << ",ry" << i << ",rz" << i << ",vx" << i << ",vy" << i << ",vz" << i;}
+    for (Integer i{0}; i < K; ++i) {csv << ",Px" << i << ",Py" << i << ",Pz" << i;}
+    for (Integer j{0}; j < U; ++j) {csv << ",u" << j;}
+    for (Integer j{0}; j < N; ++j) {csv << ",s" << j;}
+    for (Integer j{0}; j < M; ++j) {csv << ",h" << j;}
     csv << "\n";
-  };
-  write(mesh(0), true, nlp.x(z, 0), nlp.u(z, 0));
-  Real h_max_stages{0.0};
-  for (Integer k{0}; k < nlp.intervals(); ++k) {
-    Real const t_k{mesh(k)}, h{mesh(k + 1) - mesh(k)};
-    VectorF const x_k{nlp.x(z, k)};
-    VectorU const u_k{nlp.u(z, k)};
-    for (Integer s{0}; s < 3; ++s) {
-      VectorF x_s{x_k};
-      for (Integer j{0}; j < 3; ++j) {x_s += tableau.A(s, j)*z.template segment<N>(nlp.K_index(k, j));}
-      bool const last{s == 2};
-      write(t_k + tableau.c(s)*h, last, last ? nlp.x(z, k + 1) : x_s, u_k);
-      h_max_stages = std::max(h_max_stages, problem->template invariants<Real>(x_s, t_k + tableau.c(s)*h).template lpNorm<Eigen::Infinity>());
+    auto const write = [&] (Real const t, bool const node, VectorF const & x, VectorU const & u) {
+      csv << t << "," << node;
+      auto const T{prob->template thrust<Real>(x, u)};
+      for (Integer i{0}; i < K; ++i) {
+        Vector6 const cart{prob->model().template cartesian<Real>(x, i)};
+        Real const phase{x(i*Problem::SIZE + Problem::ANGLE) - x(Problem::ANGLE)}; // from satellite 0
+        csv << "," << (cart.head<3>().norm()*LENGTH - R_EARTH) << "," << phase << "," << T.template segment<3>(3*i).norm()
+            << "," << T(3*i) << "," << T(3*i + 1) << "," << T(3*i + 2);
+      }
+      for (Integer i{0}; i < K; ++i) {
+        Vector6 const cart{prob->model().template cartesian<Real>(x, i)};
+        for (Integer c{0}; c < 6; ++c) {csv << "," << cart(c);}
+      }
+      auto const P{prob->template perturbations<Real>(x)};
+      for (Integer c{0}; c < 3*K; ++c) {csv << "," << P(c);}
+      for (Integer j{0}; j < U; ++j) {csv << "," << u(j);}
+      for (Integer j{0}; j < N; ++j) {csv << "," << x(j);}
+      auto const h{prob->template invariants<Real>(x, t)};
+      for (Integer j{0}; j < M; ++j) {csv << "," << h(j);}
+      csv << "\n";
+    };
+    write(mesh(0), true, nlp.x(z, 0), nlp.u(z, 0));
+    Real h_max_stages{0.0};
+    for (Integer k{0}; k < nlp.intervals(); ++k) {
+      Real const t_k{mesh(k)}, h{mesh(k + 1) - mesh(k)};
+      VectorF const x_k{nlp.x(z, k)};
+      VectorU const u_k{nlp.u(z, k)};
+      for (Integer s{0}; s < 3; ++s) {
+        VectorF x_s{x_k};
+        for (Integer j{0}; j < 3; ++j) {x_s += tableau.A(s, j)*z.template segment<N>(nlp.K_index(k, j));}
+        bool const last{s == 2};
+        write(t_k + tableau.c(s)*h, last, last ? nlp.x(z, k + 1) : x_s, u_k);
+        h_max_stages = std::max(h_max_stages, prob->template invariants<Real>(x_s, t_k + tableau.c(s)*h).template lpNorm<Eigen::Infinity>());
+      }
     }
-  }
+    std::ofstream json(dir / (name + ".json"));
+    json.precision(17);
+    json << "{\"name\": \"" << name << "\", \"problem\": \"" << prob->name() << "\", \"j2_scale\": " << j2_scale
+         << ", \"drag\": " << (env.drag != 0.0 ? "true" : "false") << ", \"j2_mean_inplane\": " << (env.j2_mean_inplane ? "true" : "false")
+         << ", \"stage_path\": " << (stage_path ? "true" : "false") << ", \"sparse\": " << (sparse ? "true" : "false") << ", \"strict\": " << (strict ? "true" : "false")
+         << ", \"status\": " << static_cast<int>(status) << ", \"succeeded\": " << (status == Ipopt::Solve_Succeeded ? "true" : "false")
+         << ", \"cost\": " << J << ", \"iterations\": " << history.size() << ", \"seconds\": " << step_seconds
+         << ", \"elapsed\": " << std::chrono::duration<Real>(std::chrono::steady_clock::now() - start).count()
+         << ", \"intervals\": " << intervals << ", \"intervals_per_orbit\": " << intervals_per_orbit << ", \"days\": " << days
+         << ", \"orbits\": " << orbits << ", \"t_end\": " << t_end << ", \"tolerance\": " << options.numerics.at("tol")
+         << ", \"satellites\": " << K << ", \"states\": " << N << ", \"controls\": " << U << ", \"invariants\": " << M
+         << ", \"variables\": " << nlp.variables_number() << ", \"constraints\": " << nlp.constraints_number()
+         << ", \"max_stage_invariant\": " << h_max_stages
+         << ", \"length_km\": " << LENGTH << ", \"time_s\": " << TIME << ", \"acceleration_ms2\": " << ACCELERATION
+         << ", \"thrust_max\": " << scenario.thrust_max << ", \"mass_kg\": " << scenario.mass << ", \"thrust_N\": " << scenario.thrust
+         << ", \"isp_s\": " << scenario.isp << ", \"insertion_altitude_km\": 350, \"altitude_km\": 550, \"altitude_min_km\": 300"
+         << ", \"inclination_deg\": 53, \"raan\": " << scenario.insertion.raan << ", \"latitude\": " << scenario.insertion.latitude
+         << ", \"release_deg\": 0.2, \"slot_deg\": " << 360.0/K << ", \"ipopt\": [";
+    for (std::size_t e{0}; e < history.size(); ++e) {
+      json << (e ? ", " : "") << "[" << history[e].iteration << ", " << history[e].objective << ", " << history[e].primal_infeasibility
+           << ", " << history[e].dual_infeasibility << "]";
+    }
+    json << "]}\n";
+    std::cout << name << ": " << (status == Ipopt::Solve_Succeeded ? "optimal" : "NOT converged") << ", J = " << J << ", "
+              << history.size() << " iterations, " << step_seconds << " s, max invariant violation on the stages = " << h_max_stages << std::endl;
+  };
 
-  std::ofstream json(dir / (name + ".json"));
-  json.precision(17);
-  json << "{\"name\": \"" << name << "\", \"problem\": \"" << problem->name() << "\", \"j2_scale\": " << j2_stop << ", \"status\": " << static_cast<int>(status)
-       << ", \"succeeded\": " << (status == Ipopt::Solve_Succeeded ? "true" : "false") << ", \"cost\": " << J
-       << ", \"iterations\": " << history.size() << ", \"iterations_kepler\": " << history_kepler.size() << ", \"iterations_continuation\": " << iterations_continuation << ", \"cost_kepler\": " << J_kepler << ", \"seconds\": " << seconds << ", \"intervals\": " << intervals
-       << ", \"t_end\": " << t_end << ", \"tolerance\": " << options.numerics.at("tol") << ", \"satellites\": " << K
-       << ", \"states\": " << N << ", \"controls\": " << U << ", \"invariants\": " << M
-       << ", \"variables\": " << nlp.variables_number() << ", \"max_stage_invariant\": " << h_max_stages
-       << ", \"length_km\": " << LENGTH << ", \"time_s\": " << TIME << ", \"acceleration_ms2\": " << ACCELERATION
-       << ", \"thrust_max\": " << scenario.thrust_max << ", \"insertion_altitude_km\": 350, \"altitude_km\": 550, \"altitude_min_km\": 300"
-       << ", \"inclination_deg\": 53, \"raan\": " << scenario.insertion.raan << ", \"latitude\": " << scenario.insertion.latitude
-       << ", \"release_deg\": 0.2, \"slot_deg\": " << 360.0/K << "}\n";
-  std::cout << name << ": " << (status == Ipopt::Solve_Succeeded ? "optimal" : "NOT converged") << ", J = " << J << ", "
-            << history.size() << " iterations, " << seconds << " s, max invariant violation on the stages = " << h_max_stages
-            << "\nSolution written to " << std::filesystem::absolute(dir) << std::endl;
-  return status == Ipopt::Solve_Succeeded ? 0 : 1;
+  // One solve, warm-started from z_warm (or from the guess if empty), written as <name>.csv/json
+  Eigen::VectorXd z_warm;
+  bool all_ok{true};
+  auto const solve_step = [&] (std::string const & name, Environment const & env, Real const j2_scale) {
+    std::cout << "=== " << name << " ===" << std::endl;
+    auto const prob{make_problem(env)};
+    NLP nlp(prob, tableau, intervals);
+    if (sparse) {nlp.enable_sparsity();}
+    if (stage_path) {nlp.enable_stage_path();}
+    if (z_warm.size() == 0) {
+      std::function<VectorF(Real const)> const x_guess{[&guess] (Real const t) -> VectorF {return guess(t);}};
+      std::function<VectorU(Real const)> const u_guess{[&guess] (Real const t) -> VectorU {return guess.controls(t);}};
+      nlp.guess(x_guess, u_guess);
+    } else {
+      nlp.guess(z_warm);
+    }
+    Real J{QUIET_NAN};
+    std::vector<Sandals::IpoptIteration> history;
+    auto const step_start{std::chrono::steady_clock::now()};
+    auto const status{Sandals::ipopt_solve(nlp, options, J, &history)};
+    Real const step_seconds{std::chrono::duration<Real>(std::chrono::steady_clock::now() - step_start).count()};
+    write_solution(name, prob, nlp, env, j2_scale, status, J, history, step_seconds);
+    z_warm = nlp.guess();
+    all_ok = all_ok && status == Ipopt::Solve_Succeeded;
+    return status == Ipopt::Solve_Succeeded;
+  };
+
+  // Keplerian problem from the guess, then J2 in steps, each warm-started from the previous one;
+  // the last step has the full environment (J2 and drag)
+  if (!solve_step("step0_kepler", Environment{}, 0.0)) {return 1;}
+  for (std::size_t e{0}; e < j2_steps.size(); ++e) {
+    bool const last{e + 1 == j2_steps.size()};
+    Environment env{scenario.environment};
+    env.j2 *= j2_steps[e];
+    if (!last) {env.drag = 0.0;}
+    std::string const name{last ? std::string("deployment") : "step" + std::to_string(e + 1) + "_j2_" + std::to_string(j2_steps[e]).substr(0, 4)};
+    if (!solve_step(name, env, j2_steps[e])) {return 1;}
+  }
+  std::cout << "Solution written to " << std::filesystem::absolute(dir) << std::endl;
+  return all_ok ? 0 : 1;
 }
