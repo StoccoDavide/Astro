@@ -15,7 +15,7 @@
 // (Astro::Constellation::PlaneDeployment). Usage:
 //
 //   example_constellation [output_dir] [--days=10] [--intervals=6] [--mass=300] [--thrust-mN=60]
-//                         [--isp=1500] [--j2-steps=0.5,1] [--node-path] [--osculating-j2] [--loose] [--dense]
+//                         [--isp=1500] [--j2-steps=0.5,1] [--node-path] [--osculating-j2] [--loose] [--dense] [--path-first]
 //
 // The horizon is the given number of days, with the given number of collocation intervals per
 // operational orbit. The thrust bound is imposed at every stage point (--node-path: only at the
@@ -195,7 +195,7 @@ int main(int argc, char ** argv)
   Scenario scenario;
   Real days{10.0};
   Integer intervals_per_orbit{6};
-  bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true};
+  bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true}, path_first{false};
   std::vector<Real> j2_steps{0.5, 1.0}; // J2 continuation (the last step adds the drag)
   for (Integer k{2}; k < argc; ++k) {
     std::string const arg{argv[k]};
@@ -211,6 +211,7 @@ int main(int argc, char ** argv)
     }
     else if (arg == "--node-path") {stage_path = false;}
     else if (arg == "--dense") {sparse = false;}
+    else if (arg == "--path-first") {path_first = true;}
     else if (arg == "--osculating-j2") {mean_j2 = false;}
     else if (arg == "--loose") {strict = false;}
     else if (arg == "--check-guess") {check_guess = true;}
@@ -264,9 +265,14 @@ int main(int argc, char ** argv)
   options.numerics["mumps_pivtol"] = 1.0e-4;
   options.numerics["mu_init"] = 1.0e-6; // the cost is small: a large barrier swamps it
   if (strict) {
+    // feasibility and complementarity at 1e-10; the optimality may stop at 1e-9 when it stalls there
+    // for 10 iterations (without any acceptable level, the end game can fall into the restoration phase)
     options.numerics["constr_viol_tol"] = 1.0e-10;
     options.numerics["compl_inf_tol"]   = 1.0e-10;
-    options.integers["acceptable_iter"] = 0;
+    options.numerics["acceptable_tol"]  = 1.0e-9;
+    options.numerics["acceptable_constr_viol_tol"] = 1.0e-10;
+    options.numerics["acceptable_compl_inf_tol"]   = 1.0e-10;
+    options.integers["acceptable_iter"] = 10;
   } else {
     options.numerics["acceptable_tol"] = 1.0e-8;
   }
@@ -274,7 +280,7 @@ int main(int argc, char ** argv)
 
   // Solution of one step at the nodes and at the stage points (CSV) and its summary (JSON)
   auto const write_solution = [&] (std::string const & name, std::shared_ptr<Problem> const & prob, NLP const & nlp,
-    Environment const & env, Real const j2_scale, Ipopt::ApplicationReturnStatus const status, Real const J,
+    Environment const & env, Real const j2_scale, bool const at_stages, Ipopt::ApplicationReturnStatus const status, Real const J,
     std::vector<Sandals::IpoptIteration> const & history, Real const step_seconds) {
     auto const & z{nlp.guess()};
     auto const & mesh{nlp.t_mesh()};
@@ -327,8 +333,8 @@ int main(int argc, char ** argv)
     json.precision(17);
     json << "{\"name\": \"" << name << "\", \"problem\": \"" << prob->name() << "\", \"j2_scale\": " << j2_scale
          << ", \"drag\": " << (env.drag != 0.0 ? "true" : "false") << ", \"j2_mean_inplane\": " << (env.j2_mean_inplane ? "true" : "false")
-         << ", \"stage_path\": " << (stage_path ? "true" : "false") << ", \"sparse\": " << (sparse ? "true" : "false") << ", \"strict\": " << (strict ? "true" : "false")
-         << ", \"status\": " << static_cast<int>(status) << ", \"succeeded\": " << (status == Ipopt::Solve_Succeeded ? "true" : "false")
+         << ", \"stage_path\": " << (at_stages ? "true" : "false") << ", \"sparse\": " << (sparse ? "true" : "false") << ", \"strict\": " << (strict ? "true" : "false")
+         << ", \"status\": " << static_cast<int>(status) << ", \"succeeded\": " << (status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level ? "true" : "false") << ", \"acceptable\": " << (status == Ipopt::Solved_To_Acceptable_Level ? "true" : "false")
          << ", \"cost\": " << J << ", \"iterations\": " << history.size() << ", \"seconds\": " << step_seconds
          << ", \"elapsed\": " << std::chrono::duration<Real>(std::chrono::steady_clock::now() - start).count()
          << ", \"intervals\": " << intervals << ", \"intervals_per_orbit\": " << intervals_per_orbit << ", \"days\": " << days
@@ -346,19 +352,19 @@ int main(int argc, char ** argv)
            << ", " << history[e].dual_infeasibility << "]";
     }
     json << "]}\n";
-    std::cout << name << ": " << (status == Ipopt::Solve_Succeeded ? "optimal" : "NOT converged") << ", J = " << J << ", "
+    std::cout << name << ": " << (status == Ipopt::Solve_Succeeded ? "optimal" : status == Ipopt::Solved_To_Acceptable_Level ? "acceptable" : "NOT converged") << ", J = " << J << ", "
               << history.size() << " iterations, " << step_seconds << " s, max invariant violation on the stages = " << h_max_stages << std::endl;
   };
 
   // One solve, warm-started from z_warm (or from the guess if empty), written as <name>.csv/json
   Eigen::VectorXd z_warm;
   bool all_ok{true};
-  auto const solve_step = [&] (std::string const & name, Environment const & env, Real const j2_scale) {
+  auto const solve_step = [&] (std::string const & name, Environment const & env, Real const j2_scale, bool const at_stages) {
     std::cout << "=== " << name << " ===" << std::endl;
     auto const prob{make_problem(env)};
     NLP nlp(prob, tableau, intervals);
     if (sparse) {nlp.enable_sparsity();}
-    if (stage_path) {nlp.enable_stage_path();}
+    if (at_stages) {nlp.enable_stage_path();}
     if (z_warm.size() == 0) {
       std::function<VectorF(Real const)> const x_guess{[&guess] (Real const t) -> VectorF {return guess(t);}};
       std::function<VectorU(Real const)> const u_guess{[&guess] (Real const t) -> VectorU {return guess.controls(t);}};
@@ -371,22 +377,26 @@ int main(int argc, char ** argv)
     auto const step_start{std::chrono::steady_clock::now()};
     auto const status{Sandals::ipopt_solve(nlp, options, J, &history)};
     Real const step_seconds{std::chrono::duration<Real>(std::chrono::steady_clock::now() - step_start).count()};
-    write_solution(name, prob, nlp, env, j2_scale, status, J, history, step_seconds);
+    write_solution(name, prob, nlp, env, j2_scale, at_stages, status, J, history, step_seconds);
     z_warm = nlp.guess();
-    all_ok = all_ok && status == Ipopt::Solve_Succeeded;
-    return status == Ipopt::Solve_Succeeded;
+    bool const ok{status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level};
+    all_ok = all_ok && ok;
+    return ok;
   };
 
   // Keplerian problem from the guess, then J2 in steps, each warm-started from the previous one;
   // the last step has the full environment (J2 and drag)
-  if (!solve_step("step0_kepler", Environment{}, 0.0)) {return 1;}
+  // With --path-first, the Keplerian problem is first solved with the thrust bound at the nodes only,
+  // which is easier, and then with the bound at every stage point, warm-started from it
+  if (path_first && stage_path && !solve_step("step0a_kepler_nodes", Environment{}, 0.0, false)) {return 1;}
+  if (!solve_step("step0_kepler", Environment{}, 0.0, stage_path)) {return 1;}
   for (std::size_t e{0}; e < j2_steps.size(); ++e) {
     bool const last{e + 1 == j2_steps.size()};
     Environment env{scenario.environment};
     env.j2 *= j2_steps[e];
     if (!last) {env.drag = 0.0;}
     std::string const name{last ? std::string("deployment") : "step" + std::to_string(e + 1) + "_j2_" + std::to_string(j2_steps[e]).substr(0, 4)};
-    if (!solve_step(name, env, j2_steps[e])) {return 1;}
+    if (!solve_step(name, env, j2_steps[e], stage_path)) {return 1;}
   }
   std::cout << "Solution written to " << std::filesystem::absolute(dir) << std::endl;
   return all_ok ? 0 : 1;
