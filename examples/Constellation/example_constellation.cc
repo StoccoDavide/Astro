@@ -197,6 +197,8 @@ int main(int argc, char ** argv)
   Integer intervals_per_orbit{6};
   bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true}, path_first{false};
   std::vector<Real> j2_steps{0.5, 1.0}; // J2 continuation (the last step adds the drag)
+  std::vector<Real> drag_steps;          // optional drag continuation after the full J2 (no drag in the J2 steps)
+  Real obj_scale{0.0};                   // IPOPT obj_scaling_factor (0: unscaled, small initial barrier)
   Real opt_tol{1.0e-10}, acc_tol{1.0e-9}; // optimality tolerance and acceptable level (feasibility always 1e-10)
   Integer max_iter{3000};
   for (Integer k{2}; k < argc; ++k) {
@@ -217,6 +219,11 @@ int main(int argc, char ** argv)
     else if (arg.starts_with("--opt-tol=")) {opt_tol = std::stod(value());}
     else if (arg.starts_with("--acceptable-tol=")) {acc_tol = std::stod(value());}
     else if (arg.starts_with("--max-iter=")) {max_iter = std::stoi(value());}
+    else if (arg.starts_with("--obj-scale=")) {obj_scale = std::stod(value());}
+    else if (arg.starts_with("--drag-steps=")) {
+      drag_steps.clear(); std::stringstream ss(value()); std::string item;
+      while (std::getline(ss, item, ',')) {drag_steps.push_back(std::stod(item));}
+    }
     else if (arg == "--osculating-j2") {mean_j2 = false;}
     else if (arg == "--loose") {strict = false;}
     else if (arg == "--check-guess") {check_guess = true;}
@@ -268,7 +275,13 @@ int main(int argc, char ** argv)
   options.integers["max_iter"] = max_iter;
   options.numerics["tol"] = opt_tol;
   options.numerics["mumps_pivtol"] = 1.0e-4;
-  options.numerics["mu_init"] = 1.0e-6; // the cost is small: a large barrier swamps it
+  if (obj_scale > 0.0) { // the cost is of order 1e-6: scale it to order one and let the barrier adapt
+    options.numerics["obj_scaling_factor"] = obj_scale;
+    options.strings["mu_strategy"] = "adaptive";
+  } else {
+    options.numerics["mu_init"] = 1.0e-6; // the cost is small: a large barrier swamps it
+  }
+  options.integers["mumps_mem_percent"] = 5000; // no reallocation of the MUMPS workspace
   if (strict) {
     // feasibility and complementarity at 1e-10; the optimality may stop at 1e-9 when it stalls there
     // for 10 iterations (without any acceptable level, the end game can fall into the restoration phase)
@@ -399,9 +412,16 @@ int main(int argc, char ** argv)
     bool const last{e + 1 == j2_steps.size()};
     Environment env{scenario.environment};
     env.j2 *= j2_steps[e];
-    if (!last) {env.drag = 0.0;}
+    if (!last || !drag_steps.empty()) {env.drag = 0.0;}
     std::string const name{last ? std::string("deployment") : "step" + std::to_string(e + 1) + "_j2_" + std::to_string(j2_steps[e]).substr(0, 4)};
     if (!solve_step(name, env, j2_steps[e], stage_path)) {return 1;}
+  }
+  for (std::size_t e{0}; e < drag_steps.size(); ++e) {
+    Environment env{scenario.environment};
+    env.drag *= drag_steps[e];
+    bool const last{e + 1 == drag_steps.size()};
+    std::string const name{last ? std::string("deployment") : "step_drag_" + std::to_string(drag_steps[e]).substr(0, 4)};
+    if (!solve_step(name, env, 1.0, stage_path)) {return 1;}
   }
   std::cout << "Solution written to " << std::filesystem::absolute(dir) << std::endl;
   return all_ok ? 0 : 1;
