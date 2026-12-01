@@ -14,18 +14,28 @@
 // The phases between the satellites are held by along-track forces with Lagrange multipliers
 // (Astro::Constellation::PlaneDeployment). Usage:
 //
-//   example_constellation [output_dir] [--days=10] [--intervals=6] [--mass=300] [--thrust-mN=60]
-//                         [--isp=1500] [--j2-steps=0.5,1] [--node-path] [--osculating-j2] [--loose] [--dense] [--path-first]
+//   example_constellation <output_dir> [options]
 //
-// The horizon is the given number of days, with the given number of collocation intervals per
-// operational orbit. The thrust bound is imposed at every stage point (--node-path: only at the
-// nodes), J2 is the planning model without its in-plane short-period terms (--osculating-j2: the
-// full osculating J2), and all the IPOPT tolerances are 1e-10 (--loose: acceptable at 1e-8). Each
-// solve of the continuation (Keplerian, J2 steps, J2 and drag) is written as its own files. The solution is written as a CSV file (one row per mesh node
-// and stage point) and a JSON summary, in nondimensional units: the length unit is the radius of
+//   --days=10            horizon, in days
+//   --intervals=6        collocation intervals per operational orbit
+//   --mass=300 --thrust-mN=60 --isp=1500   spacecraft (kg, mN, s)
+//   --j2-steps=0.5,1     J2 continuation (the last step adds the drag, unless --drag-steps)
+//   --drag-steps=a,b     drag continuation after the full J2
+//   --node-path          thrust bound at the mesh nodes only (default: at every stage point)
+//   --path-first         solve the Keplerian problem with the bound at the nodes first
+//   --osculating-j2      full osculating J2 (default: the planning model without its in-plane
+//                        short-period terms)
+//   --opt-tol=1e-10 --acceptable-tol=1e-9 --max-iter=3000 --loose   IPOPT termination
+//   --linear-solver=ma57 IPOPT linear solver (ma57 loads HSL from $IPOPT_HSLLIB; or mumps)
+//   --no-scaling --dense --check-guess
+//
+// Each solve of the continuation (Keplerian, J2 steps, J2 and drag) warm-starts from the previous
+// one and is written as its own files: a CSV file (one row per mesh node and stage point) and a
+// JSON summary, in nondimensional units: the length unit is the radius of
 // the operational orbit (6928.137 km), the time unit the inverse of its mean motion (913.4 s).
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -86,8 +96,9 @@ namespace
 
   /**
   * Initial guess, consistent with the phase constraints: the phases open with a smooth step,
-  * \f$ \sigma(t) \f$; the last satellite (which drifts furthest ahead) stays low and rises in the
-  * second half of the horizon; every other satellite is on the circular orbit whose mean motion
+  * \f$ \sigma(t) \f$; the last satellite (which drifts furthest ahead) rises slowly over most of the
+  * horizon (from a tenth of it, so that the thrust of the guess stays within the bound: about 0.8 of
+  * it for the 14-day deployment, see --check-guess); every other satellite is on the circular orbit whose mean motion
   * gives the required phase rate, \f$ \dot{\theta}_j = \dot{\theta}_{K-1} - (d_{K-1} - d_j)
   * \dot{\sigma} \f$. The phases are integrated on a fine grid.
   */
@@ -103,7 +114,7 @@ namespace
     Eigen::Vector<Real, K> rates(Real const t) const
     {
       auto const [s, s_dot] = smooth_step(t, 0.0, this->m_t_end);
-      auto const [r, r_dot] = smooth_step(t, 0.55*this->m_t_end, 0.45*this->m_t_end);
+      auto const [r, r_dot] = smooth_step(t, 0.10*this->m_t_end, 0.9*this->m_t_end);
       Real const p_last{this->m_scenario.insertion.radius + r*(this->m_scenario.radius - this->m_scenario.insertion.radius)};
       Eigen::Vector<Real, K> const d{(this->m_scenario.slots - this->m_scenario.slots(0)*Eigen::Vector<Real, K>::Ones())
         - (this->m_scenario.release - this->m_scenario.release(0)*Eigen::Vector<Real, K>::Ones())};
@@ -195,12 +206,12 @@ int main(int argc, char ** argv)
   Scenario scenario;
   Real days{10.0};
   Integer intervals_per_orbit{6};
-  bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true}, path_first{false};
+  bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true}, path_first{false}, scaling{true};
   std::vector<Real> j2_steps{0.5, 1.0}; // J2 continuation (the last step adds the drag)
   std::vector<Real> drag_steps;          // optional drag continuation after the full J2 (no drag in the J2 steps)
-  Real obj_scale{0.0};                   // IPOPT obj_scaling_factor (0: unscaled, small initial barrier)
   Real opt_tol{1.0e-10}, acc_tol{1.0e-9}; // optimality tolerance and acceptable level (feasibility always 1e-10)
   Integer max_iter{3000};
+  std::string linear_solver{"ma57"};     // IPOPT linear solver: ma57 (HSL), or mumps
   for (Integer k{2}; k < argc; ++k) {
     std::string const arg{argv[k]};
     auto const value = [&arg] () {return arg.substr(arg.find('=') + 1);};
@@ -215,11 +226,12 @@ int main(int argc, char ** argv)
     }
     else if (arg == "--node-path") {stage_path = false;}
     else if (arg == "--dense") {sparse = false;}
+    else if (arg == "--no-scaling") {scaling = false;}
     else if (arg == "--path-first") {path_first = true;}
     else if (arg.starts_with("--opt-tol=")) {opt_tol = std::stod(value());}
     else if (arg.starts_with("--acceptable-tol=")) {acc_tol = std::stod(value());}
     else if (arg.starts_with("--max-iter=")) {max_iter = std::stoi(value());}
-    else if (arg.starts_with("--obj-scale=")) {obj_scale = std::stod(value());}
+    else if (arg.starts_with("--linear-solver=")) {linear_solver = value();}
     else if (arg.starts_with("--drag-steps=")) {
       drag_steps.clear(); std::stringstream ss(value()); std::string item;
       while (std::getline(ss, item, ',')) {drag_steps.push_back(std::stod(item));}
@@ -264,6 +276,14 @@ int main(int argc, char ** argv)
       std::cout << " | sigma " << F.segment<2>(Problem::SHAPE).cwiseAbs().maxCoeff() << " | g_dot " << F.tail<K - 1>().cwiseAbs().maxCoeff()
                 << " | g " << problem->constraints<Real>(x).cwiseAbs().maxCoeff() << " | lambda " << x.tail<K - 1>().transpose() << "\n";
     }
+    // Largest thrust of the guess relative to the bound (the path rows are |T_i|^2/Tmax^2)
+    Real thrust_peak{0.0}, t_peak{0.0};
+    for (Integer k{0}; k <= 2000; ++k) {
+      Real const t{t_end*k/2000.0};
+      Real const peak{std::sqrt(problem->path<Real>(guess(t), guess.controls(t), t).head<K>().maxCoeff())};
+      if (peak > thrust_peak) {thrust_peak = peak; t_peak = t;}
+    }
+    std::cout << "largest thrust of the guess: " << thrust_peak << " times the bound, at " << t_peak/t_end << " of the horizon\n";
     return 0;
   }
 
@@ -274,14 +294,12 @@ int main(int argc, char ** argv)
   options.strings["sb"] = "yes";
   options.integers["max_iter"] = max_iter;
   options.numerics["tol"] = opt_tol;
-  options.numerics["mumps_pivtol"] = 1.0e-4;
-  if (obj_scale > 0.0) { // the cost is of order 1e-6: scale it to order one and let the barrier adapt
-    options.numerics["obj_scaling_factor"] = obj_scale;
-    options.strings["mu_strategy"] = "adaptive";
-  } else {
-    options.numerics["mu_init"] = 1.0e-6; // the cost is small: a large barrier swamps it
-  }
-  options.integers["mumps_mem_percent"] = 5000; // no reallocation of the MUMPS workspace
+  options.strings["linear_solver"] = linear_solver;
+  // The HSL library (e.g., the CoinHSL libcoinhsl.dylib) is loaded at run time from IPOPT_HSLLIB
+  if (char const * hsl{std::getenv("IPOPT_HSLLIB")}) {options.strings["hsllib"] = hsl;}
+  if (linear_solver == "ma57") {options.integers["ma57_pivot_order"] = 4;} // METIS ordering: 5x faster factorizations here
+  options.numerics["mumps_pivtol"] = 1.0e-4; // used only with MUMPS
+  options.integers["mumps_mem_percent"] = 5000; // no reallocation of the MUMPS workspace (MUMPS only)
   if (strict) {
     // feasibility and complementarity at 1e-10; the optimality may stop at 1e-9 when it stalls there
     // for 10 iterations (without any acceptable level, the end game can fall into the restoration phase)
@@ -374,13 +392,16 @@ int main(int argc, char ** argv)
               << history.size() << " iterations, " << step_seconds << " s, max invariant violation on the stages = " << h_max_stages << std::endl;
   };
 
-  // One solve, warm-started from z_warm (or from the guess if empty), written as <name>.csv/json
+  // One solve, warm-started from the previous one (its iterate, and its multipliers when the NLP has
+  // the same size), or from the guess for the first one; written as <name>.csv/json
   Eigen::VectorXd z_warm;
-  bool all_ok{true};
+  Sandals::IpoptResult previous;
   auto const solve_step = [&] (std::string const & name, Environment const & env, Real const j2_scale, bool const at_stages) {
     std::cout << "=== " << name << " ===" << std::endl;
     auto const prob{make_problem(env)};
+    prob->thrust_at_stages(at_stages);
     NLP nlp(prob, tableau, intervals);
+    nlp.enable_scaling(scaling); // by the nominal magnitudes of the problem (radius, thrust bound, horizon)
     if (sparse) {nlp.enable_sparsity();}
     if (at_stages) {nlp.enable_stage_path();}
     if (z_warm.size() == 0) {
@@ -390,16 +411,15 @@ int main(int argc, char ** argv)
     } else {
       nlp.guess(z_warm);
     }
-    Real J{QUIET_NAN};
-    std::vector<Sandals::IpoptIteration> history;
     auto const step_start{std::chrono::steady_clock::now()};
-    auto const status{Sandals::ipopt_solve(nlp, options, J, &history)};
+    Sandals::IpoptResult const result{Sandals::ipopt_solve(nlp, options, z_warm.size() == 0 ? nullptr : &previous)};
     Real const step_seconds{std::chrono::duration<Real>(std::chrono::steady_clock::now() - step_start).count()};
-    write_solution(name, prob, nlp, env, j2_scale, at_stages, status, J, history, step_seconds);
+    Real const J{result.objective*prob->cost_scale()}; // the physical thrust effort
+    if (!result.acceptable() && result.z.size() == nlp.variables_number()) {nlp.guess(result.z);} // write the last iterate
+    write_solution(name, prob, nlp, env, j2_scale, at_stages, result.status, J, result.history, step_seconds);
     z_warm = nlp.guess();
-    bool const ok{status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level || status == Ipopt::Maximum_Iterations_Exceeded};
-    all_ok = all_ok && ok;
-    return ok;
+    previous = result;
+    return result.acceptable(); // a step that did not converge does not start the next one
   };
 
   // Keplerian problem from the guess, then J2 in steps, each warm-started from the previous one;
@@ -424,5 +444,5 @@ int main(int argc, char ** argv)
     if (!solve_step(name, env, 1.0, stage_path)) {return 1;}
   }
   std::cout << "Solution written to " << std::filesystem::absolute(dir) << std::endl;
-  return all_ok ? 0 : 1;
+  return 0;
 }

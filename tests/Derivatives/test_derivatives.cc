@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include "Astro/Formation.hh"
+#include "Astro/InertialFormation.hh"
 #include <Sandals/FiniteDifferences.hh>
 
 using namespace Astro;
@@ -149,4 +150,23 @@ TEST(Derivatives, Reconfiguration) {
   auto const g = [&] (VectorF const & w) {return problem->path_constraints(w, p.u, p.t);};
   EXPECT_LT(relative_error(problem->path_constraints_jacobian(p.x, p.u, p.t).leftCols(N),
     Sandals::finite_differences_jacobian<Real, Eigen::Dynamic, N>(g, p.x, problem->path_constraints_number())), 1.0e-7);
+}
+
+TEST(Derivatives, InertialAlignment) {
+  // A coronagraph-occulter pair on a circular orbit (nondimensional units), in science around the
+  // point of the check (t = 0.8), with one resize window inside the horizon and one outside it. The
+  // baseline is 1e-3 orbit radii: with a realistic 1e-5 the alignment, divided by the baseline,
+  // amplifies the round-off of the finite differences (not of the exact derivatives) above 1e-7
+  AlignmentData data;
+  data.baseline = 1.0e-3;
+  data.resized = 0.7e-3;
+  data.mass_o = 0.6;
+  data.force_c = data.force_o = 1.0e-3;
+  data.science = {{0.5, 1.5}};
+  data.resize = {{{0.6, 0.7}, {3.0, 4.0}}};
+  Ephemeris::SunAnalytic const sun(9939.5, 1000.0);
+  Vector6 const c(1.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+  Vector6 const o{c + (Vector6() << 0.0, 0.0, data.baseline, 0.0, 0.0, 0.0).finished()};
+  check_derivatives(InertialAlignment<Coordinates::QUATERNIONIC, Treatment::DAE>(data, sun, Constellation::Environment{}, c, o, 2.0));
+  check_derivatives(InertialAlignment<Coordinates::QUATERNIONIC, Treatment::NODES>(data, sun, Constellation::Environment{}, c, o, 2.0));
 }

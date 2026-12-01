@@ -66,10 +66,10 @@ namespace Astro
       static constexpr Integer SHAPE_STATES{4};                          /**< Two resize parameters and their rates. */
       static constexpr Integer ALGEBRAIC{X == Treatment::DAE ? 3 : 0};   /**< Multipliers (internal force). */
       static constexpr Integer N{2*S + SHAPE_STATES + ALGEBRAIC};        /**< States. */
-      static constexpr Integer U{X == Treatment::NODES ? 14 : 11};       /**< Controls (with the dummy controls of the entry and node equalities). */
+      static constexpr Integer U{X == Treatment::PENALTY ? 11 : 14};     /**< Controls (with the dummy controls of the entry and node equalities). */
       static constexpr Integer M{2*H + ALGEBRAIC};                       /**< Invariants. */
       static constexpr Integer NB{N + 4};                                /**< Initial states and final resize. */
-      static constexpr Integer NG{X == Treatment::NODES ? 9 : 6};        /**< Thrust bounds, separation, entry rate (and alignment). */
+      static constexpr Integer NG{X == Treatment::PENALTY ? 6 : 9};      /**< Thrust bounds, separation, entry rate, and alignment (entry or nodes). */
     };
 
     /**
@@ -93,9 +93,12 @@ namespace Astro
     * and the algebraic equation is \f$ \chi\dot{\mathbf{g}} + (1-\chi)\boldsymbol{\lambda}/\lambda_s =
     * \mathbf{0} \f$: the index-2 formation DAE in science, \f$ \boldsymbol{\lambda} = \mathbf{0} \f$
     * (index 1) in free flight. The invariants, projected at the mesh nodes, are the quaternion norms
-    * and \f$ \chi_n\mathbf{g} + (1 - \chi_n)\boldsymbol{\lambda}/\lambda_s \f$, with the indicator
-    * \f$ \chi_n \f$ of the closed windows: at the first node of a science window the projection puts
-    * the formation on the alignment (the end of the acquisition). With Treatment::NODES and
+    * and \f$ \chi\mathbf{g} + (1 - \chi)\boldsymbol{\lambda}/\lambda_s \f$. The first node of a
+    * science window belongs to the free flight before it: there the formation must reach the
+    * alignment by itself (the end of the acquisition), through the path equalities \f$ \mathbf{g} =
+    * \mathbf{0} \f$ and \f$ \dot{\mathbf{g}} = \mathbf{0} \f$ at that node, a consistent start of the
+    * index-2 DAE. (Were the alignment an invariant at that node, the projection would move the
+    * occulter onto it for free, by as much as the acquisition misses it.) With Treatment::NODES and
     * Treatment::PENALTY the spacecraft are free (an ODE, with the inertial thrust accelerations as
     * controls), and the alignment is a path equality at the nodes of the windows (with a dummy control
     * elsewhere, so that the constraint rows never vanish) or the penalty \f$ \rho\chi\|\mathbf{g}\|^2
@@ -103,10 +106,19 @@ namespace Astro
     *
     * The cost is \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$, plus the
     * regularization \f$ \varepsilon \f$ of the controls that act on nothing (\f$ \boldsymbol{\eta} \f$
-    * in science, \f$ w_s \f$ outside their windows): these controls affect nothing else, so they
+    * in science, \f$ w_s \f$ outside their windows, the dummy controls of the switched path
+    * equalities): these controls affect nothing else, so they
     * vanish at the optimum for any weight, and the weight (one, in the units of the cost) only keeps
     * the Hessian well conditioned; with a tiny weight IPOPT takes huge steps along them. The path constraints bound the thrust forces of
     * both spacecraft and the separation. The perturbations of a Constellation::Environment act on both.
+    * A resize window outside the horizon is not used: its parameter is driven by its control over the
+    * whole horizon, with the regularization, back to zero at the final time (so that the final
+    * conditions do not repeat the initial ones).
+    *
+    * The controls are \f$ [\mathbf{u}; \boldsymbol{\eta}; w_1; w_2; \mathbf{v}_g; \mathbf{v}_{\dot{g}}] \f$:
+    * the common thrust acceleration, the relative force, the resize controls, and the dummy controls of
+    * the alignment equality (at the entry nodes, or at all the science nodes for Treatment::NODES) and
+    * of the entry rate (none of them for Treatment::PENALTY but the entry rate).
     *
     * The states are \f$ [\mathbf{x}_C; \mathbf{d}; \sigma_1; \dot{\sigma}_1; \sigma_2;
     * \dot{\sigma}_2; \boldsymbol{\lambda}] \f$, where the occulter is described by its scaled offset
@@ -311,13 +323,40 @@ namespace Astro
       T entry(T const & t) const
       {
         std::vector<std::pair<Real, Real>> starts;
-        if (!this->m_data.entry_rate) {return T(0.0);}
         for (auto const & w : this->m_data.science) {if (w.first > 0.0) {starts.push_back({w.first, w.first});}}
         return this->indicator<T>(t, starts, true);
       }
 
-      /** \param[in] s The resize stage. \param[in] t The time. \return The indicator \f$ \chi_s(t) \f$. \tparam T The scalar type. */
-      template <typename T> T resizing(Integer const s, T const & t) const {return this->indicator<T>(t, {this->m_data.resize[s]}, false);}
+      /** \param[in] s The resize stage. \return True if its window is inside the horizon. */
+      bool resize_active(Integer const s) const
+      {
+        auto const & [a, b] = this->m_data.resize[s];
+        return b > a && a >= 0.0 && b <= this->t_end();
+      }
+
+      /**
+      * \param[in] s The resize stage. \param[in] t The time.
+      * \return The indicator \f$ \chi_s(t) \f$ of its window (one over the whole horizon if the window
+      * is outside it, see the class description).
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T resizing(Integer const s, T const & t) const
+      {
+        return this->resize_active(s) ? this->indicator<T>(t, {this->m_data.resize[s]}, false) : T(1.0);
+      }
+
+      /**
+      * \param[in] s The resize stage. \param[in] t The time.
+      * \return The weight of the regularization of its control: one outside its window, and everywhere
+      * if the window is outside the horizon.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T resize_regularization(Integer const s, T const & t) const
+      {
+        return this->resize_active(s) ? T(1.0) - this->resizing<T>(s, t) : T(1.0);
+      }
 
       /*\
        |  Geometry
@@ -442,8 +481,8 @@ namespace Astro
       {
         InvariantVector<T> h;
         if constexpr (Sizes::H > 0) {h.template head<2*Sizes::H>() = this->m_model.template invariants<T>(this->absolute<T>(x));}
-        if constexpr (DAE) {
-          T const chi{this->science_node<T>(t)};
+        if constexpr (DAE) { // the first node of a window is free flight (see the class description)
+          T const chi{this->science<T>(t)};
           h.template tail<3>() = chi*this->alignment<T>(x, t) + (1.0 - chi)*T(1.0/this->m_lambda_scale)*x.template tail<3>();
         }
         return h;
@@ -480,13 +519,13 @@ namespace Astro
         Real const eps{this->m_data.regularization}, m_o{this->m_data.mass_o};
         Real const L0{this->m_data.baseline};
         T const chi{this->science<T>(t)};
-        for (Integer s{0}; s < 2; ++s) {cost += eps*m_o*(1.0 - this->resizing<T>(s, t))*(L0*u(6 + s))*(L0*u(6 + s));}
+        for (Integer s{0}; s < 2; ++s) {cost += eps*m_o*this->resize_regularization<T>(s, t)*(L0*u(6 + s))*(L0*u(6 + s));}
         if constexpr (DAE) {cost += (eps/m_o)*chi*u.template segment<3>(3).squaredNorm();}
         {
           Real const f{this->m_data.force_o/m_o};
           cost += eps*m_o*f*f*u.template tail<3>().squaredNorm(); // dummy control of the entry rate
         }
-        if constexpr (X == Treatment::NODES) {
+        if constexpr (X != Treatment::PENALTY) { // dummy control of the alignment equality
           Real const f{this->m_data.force_o/m_o};
           cost += eps*m_o*f*f*u.template segment<3>(8).squaredNorm();
         }
@@ -511,9 +550,7 @@ namespace Astro
         BoundaryVector<T> b;
         b.template head<Sizes::N>() = x_ini - this->m_x_ini.template cast<T>();
         for (Integer s{0}; s < 2; ++s) {
-          bool const active{this->m_data.resize[s].second > this->m_data.resize[s].first && this->m_data.resize[s].first >= 0.0
-            && this->m_data.resize[s].second <= this->t_end()};
-          b(Sizes::N + 2*s) = x_end(SHAPE + 2*s) - T(active ? 1.0 : 0.0); // no window in the horizon: no resize
+          b(Sizes::N + 2*s) = x_end(SHAPE + 2*s) - T(this->resize_active(s) ? 1.0 : 0.0); // no window in the horizon: no resize
           b(Sizes::N + 2*s + 1) = x_end(SHAPE + 2*s + 1);
         }
         return b;
@@ -521,7 +558,9 @@ namespace Astro
 
       /**
       * Evaluate the path constraints: the squared thrust forces (scaled by their bounds), the squared
-      * separation (scaled by \f$ L_0^2 \f$) and, for Treatment::NODES, the switched alignment.
+      * separation (scaled by \f$ L_0^2 \f$), the switched alignment rate at the entry nodes and the
+      * switched alignment (at the entry nodes for Treatment::DAE, at all the science nodes for
+      * Treatment::NODES).
       * \param[in] x The states.
       * \param[in] u The controls.
       * \param[in] t The time.
@@ -538,14 +577,17 @@ namespace Astro
         g(0) = a.template head<3>().squaredNorm()*T(1.0/(fc*fc));
         g(1) = a.template tail<3>().squaredNorm()*T(1.0/(fo*fo));
         g(2) = d.squaredNorm()*T(1.0/(this->m_data.baseline*this->m_data.baseline));
-        // Entry into science: the alignment rate is zero at the first node of each window (with g = 0
-        // from the projection, a consistent start of the index-2 DAE); elsewhere the row fixes a dummy
-        // control, so that it never vanishes
+        // Entry into science: the alignment rate is zero at the first node of each window (with g = 0,
+        // a consistent start of the index-2 DAE); elsewhere the row fixes a dummy control, so that it
+        // never vanishes
         T const entry{this->entry<T>(t)};
-        g.template segment<3>(3) = entry*this->alignment_rate<T>(x, t) + (1.0 - entry)*u.template tail<3>();
-        if constexpr (X == Treatment::NODES) {
+        T const entry_rate{this->m_data.entry_rate ? entry : T(0.0)};
+        g.template segment<3>(3) = entry_rate*this->alignment_rate<T>(x, t) + (1.0 - entry_rate)*u.template tail<3>();
+        if constexpr (X == Treatment::NODES) { // the alignment at every node of the windows
           T const chi{this->science_node<T>(t)};
           g.template segment<3>(6) = chi*this->alignment<T>(x, t) + (1.0 - chi)*u.template segment<3>(8);
+        } else if constexpr (DAE) { // the alignment at the first node of each window (the end of the acquisition)
+          g.template segment<3>(6) = entry*this->alignment<T>(x, t) + (1.0 - entry)*u.template segment<3>(8);
         }
         return g;
       }

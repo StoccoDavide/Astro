@@ -117,7 +117,7 @@ namespace Astro
       static constexpr Integer N{SATELLITE_STATES + SHAPE_STATES + CONSTRAINTS}; /**< States of the DAE. */
       static constexpr Integer U{2*K + 2};                            /**< Controls. */
       static constexpr Integer M{K*Model<C, K>::INVARIANTS + CONSTRAINTS}; /**< Invariants. */
-      static constexpr Integer NB{N + 1 + 3*K};                       /**< Initial states, final phases and orbits. */
+      static constexpr Integer NB{N + 3 + 2*K + 2*(K - 1)};           /**< Initial states, final shape, orbits and plane. */
       static constexpr Integer NG{2*K};                               /**< Thrust bounds and minimum radii. */
     };
 
@@ -145,12 +145,26 @@ namespace Astro
     * multipliers appear in its derivative: the index-2 DAE has \f$ \dot{\mathbf{g}} = \mathbf{0} \f$
     * as algebraic equations and \f$ \mathbf{g} = \mathbf{0} \f$ as invariants.
     *
-    * The cost is the thrust effort \f$ \frac{1}{2}\int\sum_i m_i\|\mathbf{T}_i\|^2\,dt \f$; the path
-    * constraints bound the thrust, \f$ \|\mathbf{T}_i\| \leq T_{\max} \f$, and keep the satellites
-    * above a minimum radius. The initial states are fixed (the release); at the final time the
-    * phases are the slots, \f$ \sigma = 1 \f$, and every satellite is on the operational circular
-    * orbit, \f$ p_i = a \f$ and \f$ f_i = g_i = 0 \f$ (with these, \f$ \dot{\mathbf{g}} = \mathbf{0}
-    * \f$ already gives \f$ \dot{\sigma} = 0 \f$, which is therefore not imposed).
+    * The cost is the thrust effort, normalized to be of order one,
+    * \f$ \frac{1}{2}\int\sum_i m_i\|\mathbf{T}_i\|^2\,dt \,/\, (M T_{\max}^2 t_f) \f$ with
+    * \f$ M = \sum_i m_i \f$ (see cost_scale()). The path constraints bound the thrust, \f$ \|
+    * \mathbf{T}_i\|^2/T_{\max}^2 \leq 1 \f$ (also normalized), and keep the satellites above a minimum
+    * radius. Since the thrust contains the multipliers, which vary within a mesh interval, its bound
+    * is imposed at the stage points of the collocation, and the radius, a smooth function of the
+    * states, at the nodes (see thrust_at_stages()): imposing either at both would repeat rows at the
+    * nodes, which coincide with the last stage points of the Radau IIA intervals.
+    *
+    * The initial states are fixed (the release). At the final time the phases are the slots and at
+    * rest, \f$ \sigma = 1 \f$ and \f$ \dot{\sigma} = 0 \f$, every orbit is circular, \f$ f_i = g_i = 0
+    * \f$, all the orbits lie in one plane, \f$ \hat{\mathbf{h}}_j \cdot \hat{\mathbf{e}}_{0,1} = \hat{
+    * \mathbf{h}}_j \cdot \hat{\mathbf{e}}_{0,2} = 0 \f$ (the normal of each orbit is orthogonal to the
+    * plane of the first one), and the first satellite is on the operational orbit, \f$ p_0 = a \f$.
+    * The other satellites reach it through the algebraic equations: with circular orbits and
+    * \f$ \dot{\sigma} = 0 \f$, \f$ \dot{g}_j = 0 \f$ gives \f$ p_j = p_0 \f$. Imposing \f$ p_j = a \f$
+    * as well would repeat \f$ K-2 \f$ of these conditions at the last node, and the NLP would lose the
+    * linear independence of its constraints (LICQ) at the solution. The common plane is required
+    * because J2 regresses the nodes of the orbits at rates that depend on their radii, so the
+    * satellites that stay low for longer drift to other planes.
     * \tparam C The coordinates of the satellites (quaternionic elements).
     * \tparam K The number of satellites.
     */
@@ -176,6 +190,7 @@ namespace Astro
 
       static constexpr Integer SIZE{Model<C, K>::SIZE};                   /**< States of one satellite. */
       static constexpr Integer ANGLE{Dynamics::Traits<C>::ANGLE};         /**< Index of the fast angle. */
+      static constexpr Integer QUATERNION{3};                             /**< Index of the quaternion of the orbit plane. */
       static constexpr Integer SATELLITE_STATES{Sizes::SATELLITE_STATES}; /**< States of the satellites (they come first). */
       static constexpr Integer SHAPE{SATELLITE_STATES};                   /**< Index of the spreading parameter. */
       static constexpr Integer MULTIPLIERS{SHAPE + Sizes::SHAPE_STATES};  /**< Index of the first multiplier. */
@@ -191,6 +206,7 @@ namespace Astro
       Real           m_thrust_max;   /**< Largest thrust acceleration. */
       Real           m_radius_min;   /**< Smallest orbit radius. */
       VectorF        m_x_ini;        /**< Initial states. */
+      bool           m_thrust_at_stages{true}; /**< Thrust bound at the stage points (radius at the nodes). */
 
     public:
       /**
@@ -226,9 +242,8 @@ namespace Astro
           this->m_x_ini(i*SIZE + ANGLE) = expected + AngleDifference(this->m_x_ini(i*SIZE + ANGLE), expected);
         }
 
-        // Scaling: elements of order one (the fast angle of the horizon), the spreading rate of the
-        // horizon, the multipliers and the thrust of the bound
-        Real const n{std::sqrt(t_model.mu()/Power3(t_radius))};
+        // Scaling: elements of order one, the spreading rate of the horizon, the multipliers and the
+        // thrust of the bound
         VectorF x_nominal;
         x_nominal.template head<SATELLITE_STATES>() = this->m_model.nominal(t_radius);
         x_nominal.template segment<2>(SHAPE) << 1.0, 1.0/t_t_end;
@@ -236,8 +251,26 @@ namespace Astro
         VectorU u_nominal;
         u_nominal.setConstant(t_thrust_max);
         u_nominal(Sizes::U - 1) = 1.0/(t_t_end*t_t_end);
-        static_cast<void>(n);
         this->nominal(x_nominal, u_nominal);
+      }
+
+      /**
+      * Choose where the thrust bound is imposed: at the stage points of the collocation (the default;
+      * the NLP must then call Sandals::Collocation::enable_stage_path()), or at the mesh nodes. The
+      * minimum radius is always imposed at the nodes.
+      * \param[in] t_at_stages Whether the thrust bound is imposed at the stage points.
+      */
+      void thrust_at_stages(bool const t_at_stages) {this->m_thrust_at_stages = t_at_stages;}
+
+      /**
+      * \return The scale of the cost, \f$ M T_{\max}^2 t_f \f$: the physical thrust effort
+      * \f$ \frac{1}{2}\int\sum_i m_i\|\mathbf{T}_i\|^2\,dt \f$ is the cost times this scale.
+      */
+      Real cost_scale() const
+      {
+        Real mass{0.0};
+        for (Integer i{0}; i < K; ++i) {mass += this->m_model.mass(i);}
+        return mass*this->m_thrust_max*this->m_thrust_max*(this->t_end() - this->t_ini());
       }
 
       /** \return The satellites model. */
@@ -402,7 +435,8 @@ namespace Astro
       }
 
       /**
-      * Evaluate the running cost \f$ \frac{1}{2}\sum_i m_i\|\mathbf{T}_i\|^2 \f$ (thrust effort).
+      * Evaluate the running cost, the normalized thrust effort \f$ \frac{1}{2}\sum_i m_i\|\mathbf{T}_i
+      * \|^2 / (M T_{\max}^2 t_f) \f$ (see cost_scale()).
       * \param[in] x The states.
       * \param[in] u The controls.
       * \return The running cost.
@@ -414,13 +448,14 @@ namespace Astro
         VectorT<T, 3*K> const thrust{this->thrust<T>(x, u)};
         T cost{0.0};
         for (Integer i{0}; i < K; ++i) {cost += this->m_model.mass(i)*thrust.template segment<3>(3*i).squaredNorm();}
-        return 0.5*cost;
+        return 0.5*cost/this->cost_scale();
       }
 
       /**
-      * Evaluate the boundary conditions: the initial states; at the final time the slots
-      * (\f$ \sigma = 1 \f$) and the operational circular orbit (\f$ p_i = a \f$, \f$ f_i = g_i = 0
-      * \f$).
+      * Evaluate the boundary conditions: the initial states; at the final time the slots at rest
+      * (\f$ \sigma = 1 \f$, \f$ \dot{\sigma} = 0 \f$), circular orbits (\f$ f_i = g_i = 0 \f$), and the
+      * first satellite on the operational orbit (\f$ p_0 = a \f$; the others follow from the DAE), and
+      * one common plane (the normals of the other orbits orthogonal to the plane of the first one).
       * \param[in] x_ini The initial states.
       * \param[in] x_end The final states.
       * \return The boundary conditions.
@@ -431,18 +466,25 @@ namespace Astro
       {
         BoundaryVector<T> b;
         b.template head<Sizes::N>() = x_ini - this->m_x_ini.template cast<T>();
-        b(Sizes::N) = x_end(SHAPE) - T(1.0);
-        for (Integer i{0}; i < K; ++i) {
-          b(Sizes::N + 1 + 3*i) = x_end(i*SIZE) - T(this->m_radius);
-          b(Sizes::N + 2 + 3*i) = x_end(i*SIZE + 1);
-          b(Sizes::N + 3 + 3*i) = x_end(i*SIZE + 2);
+        b(Sizes::N)     = x_end(SHAPE) - T(1.0);           // final slots
+        b(Sizes::N + 1) = x_end(SHAPE + 1);                // at rest in the slots
+        b(Sizes::N + 2) = x_end(0) - T(this->m_radius);    // first satellite on the operational orbit
+        for (Integer i{0}; i < K; ++i) {                   // circular orbits (p_j = p_0 follows from the DAE)
+          b(Sizes::N + 3 + 2*i) = x_end(i*SIZE + 1);
+          b(Sizes::N + 4 + 2*i) = x_end(i*SIZE + 2);
+        }
+        Matrix3T<T> const frame_0{Conversions::quaternion_to_rotation<T>(x_end.template segment<4>(QUATERNION))};
+        for (Integer j{1}; j < K; ++j) {                   // one plane: normal_j orthogonal to the plane of satellite 0
+          Vector3T<T> const normal_j{Conversions::quaternion_to_rotation<T>(x_end.template segment<4>(j*SIZE + QUATERNION)).col(2)};
+          b(Sizes::N + 3 + 2*K + 2*(j - 1))     = normal_j.dot(frame_0.col(0));
+          b(Sizes::N + 4 + 2*K + 2*(j - 1))     = normal_j.dot(frame_0.col(1));
         }
         return b;
       }
 
       /**
-      * Evaluate the path constraints: the squared thrust of each satellite, and the radius of each
-      * satellite.
+      * Evaluate the path constraints: the squared thrust of each satellite relative to the bound,
+      * \f$ \|\mathbf{T}_i\|^2/T_{\max}^2 \f$, and the radius of each satellite.
       * \param[in] x The states.
       * \param[in] u The controls.
       * \return The path constraints.
@@ -454,13 +496,13 @@ namespace Astro
         VectorT<T, 3*K> const thrust{this->thrust<T>(x, u)};
         PathVector<T> g;
         for (Integer i{0}; i < K; ++i) {
-          g(i) = thrust.template segment<3>(3*i).squaredNorm();
+          g(i) = thrust.template segment<3>(3*i).squaredNorm()/(this->m_thrust_max*this->m_thrust_max);
           g(K + i) = this->m_model.template cartesian<T>(x, i).template head<3>().norm();
         }
         return g;
       }
 
-      /** \return The path constraints lower bounds. */
+      /** \return The lower bounds of the path constraints at the nodes: the minimum radius. */
       VectorX path_constraints_lower() const override
       {
         VectorX g(Sizes::NG);
@@ -469,12 +511,23 @@ namespace Astro
         return g;
       }
 
-      /** \return The path constraints upper bounds. */
+      /** \return The upper bounds of the path constraints at the nodes: the thrust, unless at the stage points. */
       VectorX path_constraints_upper() const override
       {
         VectorX g(Sizes::NG);
-        g.head(K).setConstant(this->m_thrust_max*this->m_thrust_max);
+        g.head(K).setConstant(this->m_thrust_at_stages ? INFTY : 1.0);
         g.tail(K).setConstant(INFTY);
+        return g;
+      }
+
+      /** \return The lower bounds of the path constraints at the stage points: none. */
+      VectorX stage_path_constraints_lower() const override {return VectorX::Constant(Sizes::NG, -INFTY);}
+
+      /** \return The upper bounds of the path constraints at the stage points: the thrust, if imposed there. */
+      VectorX stage_path_constraints_upper() const override
+      {
+        VectorX g{VectorX::Constant(Sizes::NG, INFTY)};
+        if (this->m_thrust_at_stages) {g.head(K).setConstant(1.0);}
         return g;
       }
 

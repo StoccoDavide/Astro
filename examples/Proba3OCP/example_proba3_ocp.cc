@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -298,8 +299,15 @@ namespace
     std::function<VectorU(Real const)> const u_guess{[&] (Real const t) -> VectorU {
       VectorU u{VectorU::Zero()};
       Vector3 const F{opt.cold ? Vector3::Zero().eval() : internal_force(t)};
-      if constexpr (Problem::DAE) {if (problem->template science<Real>(t) < 0.5) {u.template segment<3>(3) = F;}}
-      else {u.template head<3>() = -F/data.mass_c; u.template segment<3>(3) = F/data.mass_o;}
+      // The coronagraph on its orbit (zero acceleration of its own), the occulter at the relative
+      // acceleration F/m_reduced: with the internal force F (lambda in science, eta in free flight)
+      // the DAE needs u = F/m_C; the free spacecraft take their accelerations as controls
+      if constexpr (Problem::DAE) {
+        u.template head<3>() = F/data.mass_c;
+        if (problem->template science<Real>(t) < 0.5) {u.template segment<3>(3) = F;}
+      } else {
+        u.template segment<3>(3) = F/m_reduced;
+      }
       for (Integer r{0}; r < 2 && resizing; ++r) { // shape accelerations of the smooth steps
         Real const a{data.resize[r].first}, b{data.resize[r].second}, tau{(t - a)/(b - a)};
         if (tau > 0.0 && tau < 1.0) {u(6 + r) = 6.0*(1.0 - 2.0*tau)/Power2(b - a);}
@@ -343,7 +351,11 @@ namespace
     // 10 iterations without progress (reported as such)
     options.numerics["acceptable_tol"] = opt.strict ? opt.tol : 1.0e-5;
     options.integers["acceptable_iter"] = opt.strict ? 0 : 10;
-    options.numerics["mumps_pivtol"] = 1.0e-4;
+    options.strings["linear_solver"] = "ma57";  // HSL; --ipopt-str=linear_solver:mumps for MUMPS
+    // The HSL library (e.g., the CoinHSL libcoinhsl.dylib) is loaded at run time from IPOPT_HSLLIB
+    if (char const * hsl{std::getenv("IPOPT_HSLLIB")}) {options.strings["hsllib"] = hsl;}
+    options.integers["ma57_pivot_order"] = 4;   // METIS ordering (MA57 only): much faster factorizations
+    options.numerics["mumps_pivtol"] = 1.0e-4;  // used only with MUMPS
     options.numerics["mu_init"] = 1.0e-4;
     options.numerics["obj_scaling_factor"] = 1.0; // on top of the gradient-based scaling of the NLP scaling
     for (auto const & [k, v] : opt.numerics) {options.numerics[k] = v;}
