@@ -21,6 +21,7 @@
 //   --mass=300 --thrust-mN=60 --isp=1500   spacecraft (kg, mN, s)
 //   --j2-steps=0.5,1     J2 continuation (the last step adds the drag, unless --drag-steps)
 //   --drag-steps=a,b     drag continuation after the full J2
+//   --thrust-steps=a,b   Keplerian problem first with the thrust bound times a, b, ... (then the bound)
 //   --node-path          thrust bound at the mesh nodes only (default: at every stage point)
 //   --path-first         solve the Keplerian problem with the bound at the nodes first
 //   --osculating-j2      full osculating J2 (default: the planning model without its in-plane
@@ -209,6 +210,8 @@ int main(int argc, char ** argv)
   bool check_guess{false}, stage_path{true}, mean_j2{true}, strict{true}, sparse{true}, path_first{false}, scaling{true};
   std::vector<Real> j2_steps{0.5, 1.0}; // J2 continuation (the last step adds the drag)
   std::vector<Real> drag_steps;          // optional drag continuation after the full J2 (no drag in the J2 steps)
+  std::vector<Real> thrust_steps;        // optional continuation of the Keplerian problem on the thrust bound (factors > 1)
+  Real thrust_factor{1.0};               // factor of the thrust bound of the current step
   Real opt_tol{1.0e-10}, acc_tol{1.0e-9}; // optimality tolerance and acceptable level (feasibility always 1e-10)
   Integer max_iter{3000};
   std::string linear_solver{"ma57"};     // IPOPT linear solver: ma57 (HSL), or mumps
@@ -232,6 +235,10 @@ int main(int argc, char ** argv)
     else if (arg.starts_with("--acceptable-tol=")) {acc_tol = std::stod(value());}
     else if (arg.starts_with("--max-iter=")) {max_iter = std::stoi(value());}
     else if (arg.starts_with("--linear-solver=")) {linear_solver = value();}
+    else if (arg.starts_with("--thrust-steps=")) {
+      thrust_steps.clear(); std::stringstream ss(value()); std::string item;
+      while (std::getline(ss, item, ',')) {thrust_steps.push_back(std::stod(item));}
+    }
     else if (arg.starts_with("--drag-steps=")) {
       drag_steps.clear(); std::stringstream ss(value()); std::string item;
       while (std::getline(ss, item, ',')) {drag_steps.push_back(std::stod(item));}
@@ -255,7 +262,7 @@ int main(int argc, char ** argv)
   Integer const intervals{static_cast<Integer>(std::round(orbits*intervals_per_orbit))};
   auto const make_problem = [&] (Environment const & env) {
     return std::make_shared<Problem>(Model<QUATERNIONIC, K>(1.0), scenario.insertion, scenario.radius,
-      env, scenario.release, scenario.slots, scenario.thrust_max, scenario.radius_min, t_end);
+      env, scenario.release, scenario.slots, thrust_factor*scenario.thrust_max, scenario.radius_min, t_end);
   };
   auto const problem{make_problem(scenario.environment)};
   Guess<Problem> const guess(*problem, scenario, t_end);
@@ -379,7 +386,7 @@ int main(int argc, char ** argv)
          << ", \"variables\": " << nlp.variables_number() << ", \"constraints\": " << nlp.constraints_number()
          << ", \"max_stage_invariant\": " << h_max_stages
          << ", \"length_km\": " << LENGTH << ", \"time_s\": " << TIME << ", \"acceleration_ms2\": " << ACCELERATION
-         << ", \"thrust_max\": " << scenario.thrust_max << ", \"mass_kg\": " << scenario.mass << ", \"thrust_N\": " << scenario.thrust
+         << ", \"thrust_max\": " << thrust_factor*scenario.thrust_max << ", \"mass_kg\": " << scenario.mass << ", \"thrust_N\": " << scenario.thrust
          << ", \"isp_s\": " << scenario.isp << ", \"insertion_altitude_km\": 350, \"altitude_km\": 550, \"altitude_min_km\": 300"
          << ", \"inclination_deg\": 53, \"raan\": " << scenario.insertion.raan << ", \"latitude\": " << scenario.insertion.latitude
          << ", \"release_deg\": 0.2, \"slot_deg\": " << 360.0/K << ", \"ipopt\": [";
@@ -427,6 +434,11 @@ int main(int argc, char ** argv)
   // With --path-first, the Keplerian problem is first solved with the thrust bound at the nodes only,
   // which is easier, and then with the bound at every stage point, warm-started from it
   if (path_first && stage_path && !solve_step("step0a_kepler_nodes", Environment{}, 0.0, false)) {return 1;}
+  for (Real const factor : thrust_steps) { // a larger thrust bound first, then tighter ones
+    thrust_factor = factor;
+    if (!solve_step("step0_kepler_thrust_" + std::to_string(factor).substr(0, 4), Environment{}, 0.0, stage_path)) {return 1;}
+  }
+  thrust_factor = 1.0;
   if (!solve_step("step0_kepler", Environment{}, 0.0, stage_path)) {return 1;}
   for (std::size_t e{0}; e < j2_steps.size(); ++e) {
     bool const last{e + 1 == j2_steps.size()};
