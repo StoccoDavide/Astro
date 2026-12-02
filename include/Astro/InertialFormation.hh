@@ -146,6 +146,7 @@ namespace Astro
 
       static constexpr Integer S{Sizes::S};                       /**< States of one spacecraft. */
       static constexpr Integer SHAPE{2*S};                        /**< Index of the first resize parameter. */
+      static constexpr Integer FAST_ANGLE{S - 1};                 /**< Index of the fast angle (quaternionic elements). */
       static constexpr Integer MULTIPLIERS{2*S + 4};              /**< Index of the multipliers (DAE only). */
       static constexpr bool    DAE{X == Treatment::DAE};          /**< The alignment is held by multipliers. */
 
@@ -257,8 +258,35 @@ namespace Astro
       {
         VectorT<T, 2*S> y;
         y.template head<S>() = x.template head<S>();
-        y.template tail<S>() = x.template head<S>() + T(this->m_epsilon)*x.template segment<S>(S);
+        if constexpr (C == Coordinates::QUATERNIONIC) {y(FAST_ANGLE) -= this->whole_turns<T>(x(FAST_ANGLE));}
+        y.template tail<S>() = y.template head<S>() + T(this->m_epsilon)*x.template segment<S>(S);
         return y;
+      }
+
+      /**
+      * The whole turns of the unwrapped fast angle \f$ \theta \f$ (from its initial value), which the
+      * absolute states drop. The equations of motion depend on \f$ \theta \f$ only through its sine
+      * and cosine, but the occulter's angle \f$ \theta + \varepsilon d_\theta \f$ is rounded relative
+      * to \f$ |\theta| \f$, and the relative equations divide that rounding by \f$ \varepsilon \f$:
+      * after two orbits the constraints would carry a rounding noise of about 1e-8. With the angle
+      * within half a turn of zero, the noise does not grow with the orbits. (A sum of steps over
+      * the turns of the horizon, recorded as conditional expressions, whose derivative is zero.)
+      * \param[in] theta The fast angle.
+      * \return The multiple of \f$ 2\pi \f$ to subtract.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T whole_turns(T const & theta) const
+      {
+        Real const turn_0{2.0*PI*std::round(this->m_x_ini(FAST_ANGLE)/(2.0*PI))}; // the initial turn
+        Integer const turns{static_cast<Integer>(std::ceil((this->t_end() - this->t_ini())/(2.0*PI))) + 2};
+        T shift{turn_0};
+        for (Integer k{1}; k <= turns; ++k) {
+          T const step{2.0*PI}, zero{0.0}, edge{turn_0 + (2*k - 1)*PI};
+          if constexpr (std::is_same_v<T, Real>) {shift += theta > edge ? step : zero;}
+          else {shift += CppAD::CondExpGt(theta, edge, step, zero);}
+        }
+        return shift;
       }
 
       /**
