@@ -109,6 +109,7 @@ namespace
     Integer coarse{0};       // mesh continuation: NE of the coarse mesh (0: none)
     std::string warm;        // warm start: the directory of a previous solution
     std::map<std::string, Real> numerics;      // extra IPOPT options
+    std::map<std::string, Integer> integers;   // extra IPOPT options (integer)
     std::map<std::string, std::string> strings;
   };
 
@@ -357,6 +358,7 @@ namespace
     options.numerics["mumps_pivtol"] = 1.0e-4;  // used only with MUMPS
     options.strings["mu_strategy"] = "adaptive"; // the monotone barrier wanders in the first iterations
     for (auto const & [k, v] : opt.numerics) {options.numerics[k] = v;}
+    for (auto const & [k, v] : opt.integers) {options.integers[k] = v;}
     for (auto const & [k, v] : opt.strings) {options.strings[k] = v;}
 
     // Guess vector on a mesh: the states at the nodes and, for the stage variables, h x'(t_k + c_i h)
@@ -648,6 +650,7 @@ int main(int argc, char ** argv)
     else if (a == "--sparse") {opt.sparse = true;}
     else if (a.starts_with("--coarse=")) {opt.coarse = std::stoi(value());}
     else if (a.starts_with("--warm=")) {opt.warm = value();}
+    else if (a.starts_with("--ipopt-int=")) {auto const v{value()}; auto const c{v.find(':')}; opt.integers[v.substr(0, c)] = std::stoi(v.substr(c + 1));}
     else if (a.starts_with("--ipopt-num=")) {auto const v{value()}; auto const c{v.find(':')}; opt.numerics[v.substr(0, c)] = std::stod(v.substr(c + 1));}
     else if (a.starts_with("--ipopt-str=")) {auto const v{value()}; auto const c{v.find(':')}; opt.strings[v.substr(0, c)] = v.substr(c + 1);}
     else {std::cerr << "unknown option " << a << std::endl; return 1;}

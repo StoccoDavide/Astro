@@ -93,12 +93,13 @@ namespace Astro
     * and the algebraic equation is \f$ \chi\dot{\mathbf{g}} + (1-\chi)\boldsymbol{\lambda}/\lambda_s =
     * \mathbf{0} \f$: the index-2 formation DAE in science, \f$ \boldsymbol{\lambda} = \mathbf{0} \f$
     * (index 1) in free flight. The invariants, projected at the mesh nodes, are the quaternion norms
-    * and \f$ \chi\mathbf{g} + (1 - \chi)\boldsymbol{\lambda}/\lambda_s \f$. The first node of a
-    * science window belongs to the free flight before it: there the formation must reach the
-    * alignment by itself (the end of the acquisition), through the path equalities \f$ \mathbf{g} =
-    * \mathbf{0} \f$ and \f$ \dot{\mathbf{g}} = \mathbf{0} \f$ at that node, a consistent start of the
-    * index-2 DAE. (Were the alignment an invariant at that node, the projection would move the
-    * occulter onto it for free, by as much as the acquisition misses it.) With Treatment::NODES and
+    * (the occulter's relative to the coronagraph's, see invariants()) and \f$ \chi\mathbf{g} + (1 -
+    * \chi)\boldsymbol{\lambda}/\lambda_s \f$. The first node of a science window belongs to the free
+    * flight before it: there the formation must reach the alignment by itself (the end of the
+    * acquisition), through the path equalities \f$ \mathbf{g} = \mathbf{0} \f$ and \f$
+    * \dot{\mathbf{g}} = \mathbf{0} \f$ at that node, a consistent start of the index-2 DAE. (Were
+    * the alignment an invariant at that node, the projection would move the occulter onto it for
+    * free, by as much as the acquisition misses it.) With Treatment::NODES and
     * Treatment::PENALTY the spacecraft are free (an ODE, with the inertial thrust accelerations as
     * controls), and the alignment is a path equality at the nodes of the windows (with a dummy control
     * elsewhere, so that the constraint rows never vanish) or the penalty \f$ \rho\chi\|\mathbf{g}\|^2
@@ -178,16 +179,20 @@ namespace Astro
         this->m_x_ini.setZero();
         this->m_x_ini.template head<2*S>() = this->relative(this->m_model.states({t_cart_c, t_cart_o}));
 
-        // Scaling: elements of order one, the resize rates of the windows, forces of the occulter bound
+        // Scaling: elements of order one, the resize rates and accelerations of a smooth step over
+        // each window (peaks 1.5/h and 6/h^2), controls at the forces of the occulter bound. The
+        // multipliers keep a nominal of one: the stage equations are scaled as the states, and their
+        // algebraic rows are the alignment rate (of order one, in baselines), whose rounding floor of
+        // about 5e-10 a nominal of F_O would amplify thirty times, above a tolerance of 1e-9
         VectorF x_nominal{VectorF::Ones()};
         x_nominal.template head<S>() = t_data.c_nominal*this->m_model.nominal(1.0).template head<S>();
         x_nominal.template segment<S>(S).setConstant(10.0); // offsets of up to 15 km, in baselines
+        VectorU u_nominal{VectorU::Ones()};
         for (Integer s{0}; s < 2; ++s) {
           Real const h{std::max(t_data.resize[s].second - t_data.resize[s].first, 1.0e-3)};
           x_nominal(SHAPE + 2*s + 1) = 1.0/h;
+          u_nominal(6 + s) = 6.0/(h*h);
         }
-        if constexpr (DAE) {x_nominal.template tail<3>().setConstant(t_data.force_o);}
-        VectorU u_nominal{VectorU::Ones()};
         u_nominal.template head<6>().setConstant(t_data.force_o/t_data.mass_o);
         if constexpr (DAE) {u_nominal.template segment<3>(3).setConstant(t_data.force_o);}
         this->nominal(x_nominal, u_nominal);
@@ -514,6 +519,14 @@ namespace Astro
       /**
       * Evaluate the invariants: the quaternion norms (if any) and, for the DAE, the switched
       * alignment \f$ \chi_n\mathbf{g} + (1-\chi_n)\boldsymbol{\lambda}/\lambda_s \f$.
+      *
+      * The norm of the occulter's quaternion \f$ \mathbf{q}_O = \mathbf{q}_C + \varepsilon
+      * \mathbf{d}_q \f$ is taken relative to the coronagraph's, as the equations of motion of the
+      * offset: \f$ (\|\mathbf{q}_O\|^2 - \|\mathbf{q}_C\|^2)/\varepsilon = 2\,\mathbf{q}_C \cdot
+      * \mathbf{d}_q + \varepsilon\|\mathbf{d}_q\|^2 \f$ (the same manifold). The two absolute norms
+      * have gradients that differ by \f$ O(\varepsilon) \f$: their projection multipliers grow as
+      * \f$ 1/\varepsilon^2 \f$ (a norm drift of 1e-10 gives multipliers of ten, equal and opposite),
+      * and the rounding of \f$ \|\mathbf{q}_O\|^2 - 1 \f$ is amplified in the same way.
       * \param[in] x The states.
       * \param[in] t The time.
       * \return The invariants.
@@ -523,7 +536,11 @@ namespace Astro
       InvariantVector<T> invariants(StateVector<T> const & x, T const & t) const
       {
         InvariantVector<T> h;
-        if constexpr (Sizes::H > 0) {h.template head<2*Sizes::H>() = this->m_model.template invariants<T>(this->absolute<T>(x));}
+        if constexpr (C == Coordinates::QUATERNIONIC) {
+          VectorT<T, 4> const q_c{x.template segment<4>(3)}, d_q{x.template segment<4>(S + 3)};
+          h(0) = q_c.squaredNorm() - 1.0;
+          h(1) = 2.0*q_c.dot(d_q) + T(this->m_epsilon)*d_q.squaredNorm();
+        }
         if constexpr (DAE) { // the first node of a window is free flight (see the class description)
           T const chi{this->science<T>(t)};
           h.template tail<3>() = chi*this->alignment<T>(x, t) + (1.0 - chi)*T(1.0/this->m_lambda_scale)*x.template tail<3>();
