@@ -14,8 +14,9 @@
 // in a chosen orbit (Astro::Formation::InertialAlignment). Usage:
 //
 //   example_proba3_ocp <output_dir> [--formulation=A|Acart|B1|B2] [--model=M0|M1] [--NE=120]
-//                      [--orbits=2] [--resize-orbit=2] [--cold] [--hold-perigee] [--tol=1e-8] [--loose] [--penalty=1e4]
-//                      [--resize-min=20] [--stage-path]
+//                      [--orbits=2] [--resize-orbit=2] [--resize-min=20] [--cold] [--hold-perigee] [--no-entry]
+//                      [--tol=1e-8] [--max-iter=3000] [--loose] [--penalty=1e4] [--stage-path]
+//                      [--coarse=NE] [--warm=<dir>] [--ipopt=name:value]
 //
 // Formulations: A, the index-2 DAE in quaternionic elements; Acart, the same DAE in Cartesian
 // coordinates; B1, an ODE with the alignment as path equalities at the mesh nodes; B2, an ODE with
@@ -23,7 +24,9 @@
 // eccentric anomaly (NE intervals per orbit), each phase meshed separately, with 20 intervals in
 // each resize window. --cold starts from the free-flight orbits (no alignment in the guess);
 // --hold-perigee joins the first two science windows through perigee (the negative check);
-// --stage-path imposes the thrust bounds also at the stage points. Output:
+// --stage-path imposes the thrust bounds also at the stage points; --coarse=NE first solves a coarser
+// mesh; --warm=<dir> starts from a previous solution; --ipopt=name:value sets any IPOPT option (its type
+// is inferred from the value). Output:
 // <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
 
 #include <algorithm>
@@ -35,6 +38,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 
 #include "Astro/InertialFormation.hh"
 #include <Sandals/Collocation.hh>
@@ -98,20 +102,33 @@ namespace
     Real penalty{1.0e4};
     Real resize_min{20.0};
     Integer max_iter{3000};
-    bool no_science{false};
-    bool no_bounds{false};
     bool stage_path{false}; // impose the path constraints (thrust bounds) also at the stage points
-    bool check_guess{false};
-    Real trust{1.0e-3};
-    Real c_nominal{1.0e-3};
     bool strict{true}; // only an optimal solution at the tolerance (--loose: also an acceptable one)
-    bool sparse{false};
     Integer coarse{0};       // mesh continuation: NE of the coarse mesh (0: none)
     std::string warm;        // warm start: the directory of a previous solution
-    std::map<std::string, Real> numerics;      // extra IPOPT options
-    std::map<std::string, Integer> integers;   // extra IPOPT options (integer)
+    std::map<std::string, Real> numerics;      // extra IPOPT options (--ipopt=name:value)
+    std::map<std::string, Integer> integers;
     std::map<std::string, std::string> strings;
   };
+
+  // Stores an IPOPT option given as name:value; the type is inferred from the value (an integer if
+  // it parses fully as one, a real if it parses fully as a number, a string otherwise)
+  void ipopt_option(Options & opt, std::string const & text)
+  {
+    auto const colon{text.find(':')};
+    if (colon == std::string::npos) {throw std::invalid_argument("--ipopt expects name:value, got " + text);}
+    std::string const name{text.substr(0, colon)}, value{text.substr(colon + 1)};
+    std::size_t used{0};
+    try {
+      Integer const i{std::stoi(value, &used)};
+      if (used == value.size()) {opt.integers[name] = i; return;}
+    } catch (std::exception const &) {}
+    try {
+      Real const r{std::stod(value, &used)};
+      if (used == value.size()) {opt.numerics[name] = r; return;}
+    } catch (std::exception const &) {}
+    opt.strings[name] = value;
+  }
 
   struct Phase {std::string name; Real start; Real end; Integer kind;}; // kind: 0 free, 1 acquisition, 2 science, 3 resize
 
@@ -188,9 +205,8 @@ namespace
     data.distance_min = 50.0/LENGTH_M;
     data.distance_max = 15000.0/LENGTH_M;
     data.penalty = opt.penalty;
-    data.trust = opt.trust;
-    data.c_nominal = opt.c_nominal;
-    if (opt.no_bounds) {data.force_c = data.force_o = 1.0e3; data.distance_min = 0.0; data.distance_max = INFTY;}
+    data.trust = 1.0e-3;     // box on the coronagraph's elements around their initial values
+    data.c_nominal = 1.0e-3; // typical change of the coronagraph's states (variable scaling)
     std::vector<Real> resize_starts;
     for (Phase const & ph : phases) {
       if (ph.kind == 2 || ph.kind == 3) {
@@ -199,7 +215,6 @@ namespace
       }
       if (ph.kind == 3) {resize_starts.push_back(ph.start);}
     }
-    if (opt.no_science) {data.science.clear();}
     data.entry_rate = !opt.no_entry;
     if (opt.hold_perigee && data.science.size() >= 2) { // join the first two science windows through perigee
       data.science[0].second = data.science[1].second;
@@ -316,25 +331,6 @@ namespace
       return u;
     }};
 
-    if (opt.check_guess) { // internal force of the guess along the horizon (N), and the phase
-      for (Integer k{0}; k <= 60; ++k) {
-        Real const t{t_end*k/60.0};
-        std::string ph{"?"};
-        for (Phase const & p : phases) {if (t >= p.start && t <= p.end) {ph = p.name;}}
-        std::cout << "t = " << t/HOUR << " h " << ph << " |F| = " << internal_force(t).norm()*ACC_MS2 << " N, sep = "
-                  << (occulter(t) - on_orbit(t)).template head<3>().norm()*LENGTH_M << " m" << std::endl;
-      }
-    }
-    if (opt.check_guess) { // residual of the DAE along the guess (derivatives by central differences)
-      for (Real const t : {0.05, 1.0, 2.0, 3.0, 5.0}) {
-        Real const h{1.0e-5};
-        VectorF const x{x_guess(t)}, x_dot{(x_guess(t + h) - x_guess(t - h))/(2.0*h)};
-        VectorF const F{problem->residual(x, x_dot, VectorU::Zero(), t)};
-        std::cout << "t = " << t << ": C " << F.template head<S>().transpose() << "\n   d " << F.template segment<S>(S).transpose()
-                  << "\n   rest " << F.template tail<N - 2*S>().transpose() << "\n   h " << problem->template invariants<Real>(x, t).transpose() << std::endl;
-      }
-    }
-
     // Solve
     std::cout << "=== proba3 " << opt.formulation << " " << opt.model << " NE=" << opt.NE << (opt.cold ? " cold" : "")
               << (opt.hold_perigee ? " hold-perigee" : "") << (opt.coarse > 0 ? " coarse=" + std::to_string(opt.coarse) : "")
@@ -351,7 +347,7 @@ namespace
     // iterations without progress (reported as such)
     options.numerics["acceptable_tol"] = opt.strict ? opt.tol : 1.0e-5;
     options.integers["acceptable_iter"] = opt.strict ? 0 : 10;
-    options.strings["linear_solver"] = "ma57";  // HSL; --ipopt-str=linear_solver:mumps for MUMPS
+    options.strings["linear_solver"] = "ma57";  // HSL; --ipopt=linear_solver:mumps for MUMPS
     // The HSL library (e.g., the CoinHSL libcoinhsl.dylib) is loaded at run time from IPOPT_HSLLIB
     if (char const * hsl{std::getenv("IPOPT_HSLLIB")}) {options.strings["hsllib"] = hsl;}
     options.integers["ma57_pivot_order"] = 4;   // METIS ordering (MA57 only): much faster factorizations
@@ -455,51 +451,10 @@ namespace
 
     NLP nlp(problem, tableau, mesh);
     nlp.enable_scaling(); // the nominal magnitudes of InertialAlignment (offsets, forces, resize rates)
-    if (opt.sparse) {nlp.enable_sparsity();}
     if (opt.stage_path) {nlp.enable_stage_path();}
     {
       Eigen::VectorXd const z0{guess_vector(nlp, mesh, xg, ug)};
       nlp.guess(z0);
-      if (opt.check_guess) { // largest constraint violations of the guess, by kind
-        Eigen::VectorXd const c{nlp.constraints(z0)};
-        Integer const n{nlp.intervals()}, CK{nlp.continuity_row(0) + N}; // rows per interval
-        Real stage{0.0}, cont{0.0}, path{0.0}, inv{0.0}; Integer ks{0}, kp{0}, kr{0};
-        for (Integer k{0}; k < n; ++k) {
-          Real const v{c.segment(nlp.stage_row(k, 0), 3*N).cwiseAbs().maxCoeff()};
-          if (v > stage) {stage = v; ks = k;}
-          for (Integer i{0}; i < 3; ++i) {
-            Eigen::Index r; Real const vi{c.segment(nlp.stage_row(k, i), N).cwiseAbs().maxCoeff(&r)};
-            if (vi == v && k == ks) {kr = i*100 + static_cast<Integer>(r);}
-          }
-          cont = std::max(cont, c.segment(nlp.continuity_row(k), N).cwiseAbs().maxCoeff());
-          if constexpr (M > 0) {inv = std::max(inv, c.segment(nlp.invariants_row(k), M).cwiseAbs().maxCoeff());}
-        }
-        Eigen::VectorXd const lo{problem->path_constraints_lower()}, hi{problem->path_constraints_upper()};
-        for (Integer k{0}; k <= n; ++k) {
-          for (Integer j{0}; j < Problem::Sizes::NG; ++j) {
-            Real const g{c(nlp.path_row(k) + j)};
-            Real const v{std::max({0.0, lo(j) - g, g - hi(j)})};
-            if (v > path) {path = v; kp = k*10 + j;}
-          }
-        }
-        Real stage_path{0.0}; Integer ksp{0}; // the path constraints at the stage points (--stage-path)
-        if (opt.stage_path) {
-          Eigen::VectorXd const s_lo{problem->stage_path_constraints_lower()}, s_hi{problem->stage_path_constraints_upper()};
-          for (Integer k{0}; k < n; ++k) {
-            for (Integer i{0}; i < 3; ++i) {
-              for (Integer j{0}; j < Problem::Sizes::NG; ++j) {
-                Real const g{c(nlp.stage_path_row(k, i) + j)};
-                Real const v{std::max({0.0, s_lo(j) - g, g - s_hi(j)})};
-                if (v > stage_path) {stage_path = v; ksp = k*100 + i*10 + j;}
-              }
-            }
-          }
-        }
-        std::cout << "guess violations: stage " << stage << " (interval " << ks << " at t = " << mesh(ks)/HOUR << " h, stage*100+row " << kr
-                  << "), continuity " << cont << ", invariants " << inv << ", path " << path << " (node*10+j " << kp << "), stage path "
-                  << stage_path << " (interval*100+stage*10+j " << ksp << "), rows per interval " << CK << std::endl;
-        return 0;
-      }
     }
     Real J{QUIET_NAN};
     std::vector<Sandals::IpoptIteration> history;
@@ -639,20 +594,12 @@ int main(int argc, char ** argv)
     else if (a.starts_with("--penalty=")) {opt.penalty = std::stod(value());}
     else if (a.starts_with("--resize-min=")) {opt.resize_min = std::stod(value());}
     else if (a.starts_with("--max-iter=")) {opt.max_iter = std::stoi(value());}
-    else if (a == "--no-science") {opt.no_science = true;}
-    else if (a == "--no-bounds") {opt.no_bounds = true;}
     else if (a == "--stage-path") {opt.stage_path = true;}
-    else if (a == "--check-guess") {opt.check_guess = true;}
-    else if (a.starts_with("--trust=")) {opt.trust = std::stod(value());}
-    else if (a.starts_with("--c-nominal=")) {opt.c_nominal = std::stod(value());}
     else if (a == "--strict") {opt.strict = true;}
     else if (a == "--loose") {opt.strict = false;}
-    else if (a == "--sparse") {opt.sparse = true;}
     else if (a.starts_with("--coarse=")) {opt.coarse = std::stoi(value());}
     else if (a.starts_with("--warm=")) {opt.warm = value();}
-    else if (a.starts_with("--ipopt-int=")) {auto const v{value()}; auto const c{v.find(':')}; opt.integers[v.substr(0, c)] = std::stoi(v.substr(c + 1));}
-    else if (a.starts_with("--ipopt-num=")) {auto const v{value()}; auto const c{v.find(':')}; opt.numerics[v.substr(0, c)] = std::stod(v.substr(c + 1));}
-    else if (a.starts_with("--ipopt-str=")) {auto const v{value()}; auto const c{v.find(':')}; opt.strings[v.substr(0, c)] = v.substr(c + 1);}
+    else if (a.starts_with("--ipopt=")) {ipopt_option(opt, value());}
     else {std::cerr << "unknown option " << a << std::endl; return 1;}
   }
   std::filesystem::create_directories(dir);
