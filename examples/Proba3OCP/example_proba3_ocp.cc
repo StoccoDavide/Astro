@@ -14,7 +14,7 @@
 // in a chosen orbit (Astro::Formation::InertialAlignment). Usage:
 //
 //   example_proba3_ocp <output_dir> [--formulation=A|Acart|B1|B2] [--model=M0|M1] [--NE=120]
-//                      [--orbits=2] [--resize-orbit=2] [--cold] [--hold-perigee] [--tol=1e-10] [--penalty=1e4]
+//                      [--orbits=2] [--resize-orbit=2] [--cold] [--hold-perigee] [--tol=1e-8] [--loose] [--penalty=1e4]
 //                      [--resize-min=20] [--stage-path]
 //
 // Formulations: A, the index-2 DAE in quaternionic elements; Acart, the same DAE in Cartesian
@@ -104,7 +104,7 @@ namespace
     bool check_guess{false};
     Real trust{1.0e-3};
     Real c_nominal{1.0e-3};
-    bool strict{false};
+    bool strict{true}; // only an optimal solution at the tolerance (--loose: also an acceptable one)
     bool sparse{false};
     Integer coarse{0};       // mesh continuation: NE of the coarse mesh (0: none)
     std::string warm;        // warm start: the directory of a previous solution
@@ -346,9 +346,8 @@ namespace
     options.integers["max_iter"] = opt.max_iter;
     options.numerics["max_cpu_time"] = 3600.0;
     options.numerics["tol"] = opt.tol;
-    // The relative equations have a rounding floor near 1e-9 and the dual infeasibility stalls near
-    // 2e-6 on the eccentric orbit: unless strict, IPOPT stops at an "acceptable" point (1e-5) after
-    // 10 iterations without progress (reported as such)
+    // Strict by default; with --loose IPOPT may also stop at an "acceptable" point (1e-5) after 10
+    // iterations without progress (reported as such)
     options.numerics["acceptable_tol"] = opt.strict ? opt.tol : 1.0e-5;
     options.integers["acceptable_iter"] = opt.strict ? 0 : 10;
     options.strings["linear_solver"] = "ma57";  // HSL; --ipopt-str=linear_solver:mumps for MUMPS
@@ -356,8 +355,7 @@ namespace
     if (char const * hsl{std::getenv("IPOPT_HSLLIB")}) {options.strings["hsllib"] = hsl;}
     options.integers["ma57_pivot_order"] = 4;   // METIS ordering (MA57 only): much faster factorizations
     options.numerics["mumps_pivtol"] = 1.0e-4;  // used only with MUMPS
-    options.numerics["mu_init"] = 1.0e-4;
-    options.numerics["obj_scaling_factor"] = 1.0; // on top of the gradient-based scaling of the NLP scaling
+    options.strings["mu_strategy"] = "adaptive"; // the monotone barrier wanders in the first iterations
     for (auto const & [k, v] : opt.numerics) {options.numerics[k] = v;}
     for (auto const & [k, v] : opt.strings) {options.strings[k] = v;}
 
@@ -482,9 +480,22 @@ namespace
             if (v > path) {path = v; kp = k*10 + j;}
           }
         }
+        Real stage_path{0.0}; Integer ksp{0}; // the path constraints at the stage points (--stage-path)
+        if (opt.stage_path) {
+          Eigen::VectorXd const s_lo{problem->stage_path_constraints_lower()}, s_hi{problem->stage_path_constraints_upper()};
+          for (Integer k{0}; k < n; ++k) {
+            for (Integer i{0}; i < 3; ++i) {
+              for (Integer j{0}; j < Problem::Sizes::NG; ++j) {
+                Real const g{c(nlp.stage_path_row(k, i) + j)};
+                Real const v{std::max({0.0, s_lo(j) - g, g - s_hi(j)})};
+                if (v > stage_path) {stage_path = v; ksp = k*100 + i*10 + j;}
+              }
+            }
+          }
+        }
         std::cout << "guess violations: stage " << stage << " (interval " << ks << " at t = " << mesh(ks)/HOUR << " h, stage*100+row " << kr
-                  << "), continuity " << cont << ", invariants " << inv << ", path " << path << " (node*10+j " << kp << "), rows per interval "
-                  << CK << std::endl;
+                  << "), continuity " << cont << ", invariants " << inv << ", path " << path << " (node*10+j " << kp << "), stage path "
+                  << stage_path << " (interval*100+stage*10+j " << ksp << "), rows per interval " << CK << std::endl;
         return 0;
       }
     }
@@ -582,7 +593,7 @@ namespace
          << ", \"intervals\": " << nlp.intervals() << ", \"variables\": " << nlp.variables_number()
          << ", \"states\": " << N << ", \"controls\": " << U << ", \"invariants\": " << M
          << ", \"J\": " << (J_cm + J_int)*J_unit << ", \"J_cm\": " << J_cm*J_unit << ", \"J_int\": " << J_int*J_unit
-         << ", \"J_ipopt\": " << J << ", \"dv_c\": " << dv_c*ACC_MS2*TIME_S << ", \"dv_o\": " << dv_o*ACC_MS2*TIME_S
+         << ", \"J_ipopt\": " << J*problem->cost_scale() << ", \"dv_c\": " << dv_c*ACC_MS2*TIME_S << ", \"dv_o\": " << dv_o*ACC_MS2*TIME_S
          << ", \"peak_c_mN\": " << peak_c*ACC_MS2*1000.0 << ", \"peak_o_mN\": " << peak_o*ACC_MS2*1000.0
          << ", \"g_max_mm\": " << g_max*data.baseline*LENGTH_M*1000.0
          << ", \"last_inf_pr\": " << (history.empty() ? 0.0 : history.back().primal_infeasibility) << ", \"last_inf_du\": " << (history.empty() ? 0.0 : history.back().dual_infeasibility)
@@ -633,6 +644,7 @@ int main(int argc, char ** argv)
     else if (a.starts_with("--trust=")) {opt.trust = std::stod(value());}
     else if (a.starts_with("--c-nominal=")) {opt.c_nominal = std::stod(value());}
     else if (a == "--strict") {opt.strict = true;}
+    else if (a == "--loose") {opt.strict = false;}
     else if (a == "--sparse") {opt.sparse = true;}
     else if (a.starts_with("--coarse=")) {opt.coarse = std::stoi(value());}
     else if (a.starts_with("--warm=")) {opt.warm = value();}

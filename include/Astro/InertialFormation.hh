@@ -104,16 +104,18 @@ namespace Astro
     * elsewhere, so that the constraint rows never vanish) or the penalty \f$ \rho\chi\|\mathbf{g}\|^2
     * \f$ in the cost.
     *
-    * The cost is \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$, plus the
+    * The cost is \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$, divided by the
+    * cost of the occulter at its largest force over the horizon (see cost_scale()), plus the
     * regularization \f$ \varepsilon \f$ of the controls that act on nothing (\f$ \boldsymbol{\eta} \f$
     * in science, \f$ w_s \f$ outside their windows, the dummy controls of the switched path
     * equalities): these controls affect nothing else, so they
     * vanish at the optimum for any weight, and the weight (one, in the units of the cost) only keeps
     * the Hessian well conditioned; with a tiny weight IPOPT takes huge steps along them. The path constraints bound the thrust forces of
     * both spacecraft and the separation. The perturbations of a Constellation::Environment act on both.
-    * A resize window outside the horizon is not used: its parameter is driven by its control over the
-    * whole horizon, with the regularization, back to zero at the final time (so that the final
-    * conditions do not repeat the initial ones).
+    * A resize window outside the horizon is not used: its parameter is decoupled from the formation
+    * (the baseline ignores it) and driven by its control over the whole horizon, with the
+    * regularization, back to zero at the final time (so that the final conditions do not repeat the
+    * initial ones).
     *
     * The controls are \f$ [\mathbf{u}; \boldsymbol{\eta}; w_1; w_2; \mathbf{v}_g; \mathbf{v}_{\dot{g}}] \f$:
     * the common thrust acceleration, the relative force, the resize controls, and the dummy controls of
@@ -362,12 +364,25 @@ namespace Astro
        |  Geometry
       \*/
 
+      /**
+      * \param[in] x The states.
+      * \param[in] i The shape state (0 and 1: the first resize parameter and its rate, 2 and 3: the second).
+      * \return The shape state, or zero if its resize window is outside the horizon (its parameter is
+      * then decoupled from the formation, see the class description).
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T shape(StateVector<T> const & x, Integer const i) const
+      {
+        return this->resize_active(i/2) ? x(SHAPE + i) : T(0.0);
+      }
+
       /** \param[in] x The states. \return The baseline \f$ L(\sigma) \f$. \tparam T The scalar type. */
       template <typename T>
       T baseline(StateVector<T> const & x) const
       {
         Real const d{this->m_data.resized - this->m_data.baseline};
-        return this->m_data.baseline + (x(SHAPE) - x(SHAPE + 2))*d;
+        return this->m_data.baseline + (this->shape<T>(x, 0) - this->shape<T>(x, 2))*d;
       }
 
       /**
@@ -395,7 +410,7 @@ namespace Astro
       {
         Vector3T<T> const v_c{this->template cartesian<T>(x, 0).template tail<3>()};
         Vector3T<T> const v_o{this->template cartesian<T>(x, 1).template tail<3>()};
-        T const L_dot{(x(SHAPE + 1) - x(SHAPE + 3))*(this->m_data.resized - this->m_data.baseline)};
+        T const L_dot{(this->shape<T>(x, 1) - this->shape<T>(x, 3))*(this->m_data.resized - this->m_data.baseline)};
         return (v_o - v_c - L_dot*this->m_sun.template direction<T>(t) - this->baseline<T>(x)*this->m_sun.template rate<T>(t))
           *T(1.0/this->m_data.baseline);
       }
@@ -504,8 +519,20 @@ namespace Astro
       }
 
       /**
+      * \return The scale of the cost, \f$ F_O^2 t_f/m_O \f$: the cost of the occulter at its largest
+      * force over the whole horizon (one if the force is unbounded). The running cost is divided by
+      * it, so that the objective is of order one: with the physical cost (about 1e-6 in these units)
+      * the barrier terms of IPOPT dominate it, and the dual tolerances are meaningless.
+      */
+      Real cost_scale() const
+      {
+        Real const f{this->m_data.force_o};
+        return std::isfinite(f) ? f*f/this->m_data.mass_o*(this->t_end() - this->t_ini()) : 1.0;
+      }
+
+      /**
       * Evaluate the running cost: the thrust cost, the regularization of the controls acting on
-      * nothing and, for Treatment::PENALTY, the penalty of the alignment.
+      * nothing and, for Treatment::PENALTY, the penalty of the alignment, all divided by cost_scale().
       * \param[in] x The states.
       * \param[in] u The controls.
       * \param[in] t The time.
@@ -533,7 +560,7 @@ namespace Astro
           Real const f{this->m_data.force_o/m_o};
           cost += this->m_data.penalty*m_o*f*f*chi*this->alignment<T>(x, t).squaredNorm();
         }
-        return cost;
+        return cost/this->cost_scale();
       }
 
       /**
