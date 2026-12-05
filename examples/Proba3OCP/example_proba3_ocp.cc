@@ -88,6 +88,17 @@ namespace
     return Conversions::keplerian_to_cartesian<Real>(kepl, 1.0);
   }
 
+  // Cartesian state at the time t_y + dt of the Keplerian orbit (mu = 1) through the state y at t_y
+  Vector6 kepler_propagate(Vector6 const & y, Real const dt)
+  {
+    Vector6 kepl{Conversions::cartesian_to_keplerian(y, 1.0)};
+    Real const e{kepl(1)};
+    Real const M{Conversions::eccentric_to_mean_anomaly<Real>(Conversions::true_to_eccentric_anomaly<Real>(kepl(5), e), e)};
+    Real const E{Conversions::mean_to_eccentric_anomaly<Real>(M + dt/std::sqrt(Power3(kepl(0))), e, 30)};
+    kepl(5) = Conversions::eccentric_to_true_anomaly<Real>(E, e);
+    return Conversions::keplerian_to_cartesian<Real>(kepl, 1.0);
+  }
+
   struct Options
   {
     std::string formulation{"A"};
@@ -228,22 +239,30 @@ namespace
     Constellation::Environment environment;
     if (opt.model == "M1") {environment.j2 = 1.08262668e-3; environment.planet_radius = 6378.137/A_KM;}
 
-    // Initial states: the coronagraph at perigee; the occulter ahead in mean anomaly by 1 km at apogee
-    Real const r_a{1.0 + ECC}, kappa{Power2(1.0 - ECC)/std::pow(1.0 - ECC*ECC, 1.5)};
-    Real const dM{(1.0/A_KM)/(r_a*kappa)};
-    Vector6 const cart_c{on_orbit(0.0)}, cart_o{on_orbit(dM)};
-    auto const problem{std::make_shared<Problem>(data, sun, environment, cart_c, cart_o, t_end)};
-    Eigen::VectorXd const mesh{make_mesh(phases, opt.NE)};
-
-    // Guess: the coronagraph on its Keplerian orbit; the occulter on its natural phased orbit in free
-    // flight, on the alignment in science, blended with smooth steps in the acquisitions and in the
-    // first two hours after each science window (unless cold)
+    // The occulter aligned at the baseline L (rate L_dot) with the coronagraph state c at the time t
     auto const aligned = [&] (Real const t, Vector6 const & c, Real const L, Real const L_dot) {
       Vector6 o{c};
       o.head<3>() += L*sun.direction<Real>(t);
       o.tail<3>() += L*sun.rate<Real>(t) + L_dot*sun.direction<Real>(t);
       return o;
     };
+    // Free occulter: the Keplerian orbit through the aligned state at the next science entry (the last
+    // one after the horizon's last entry), so that without thrust it arrives in formation
+    auto const free_occulter = [&] (Real const t) -> Vector6 {
+      Real t_e{data.science.back().first};
+      for (auto it{data.science.rbegin()}; it != data.science.rend(); ++it) {if (it->first >= t) {t_e = it->first;}}
+      return kepler_propagate(aligned(t_e, on_orbit(t_e), data.baseline, 0.0), t - t_e);
+    };
+
+    // Initial states: the coronagraph at perigee; the occulter on the ballistic arc that reaches the
+    // formation at the first science entry (about 600 m behind at perigee, closing at 0.5 m/s)
+    Vector6 const cart_c{on_orbit(0.0)}, cart_o{free_occulter(0.0)};
+    auto const problem{std::make_shared<Problem>(data, sun, environment, cart_c, cart_o, t_end)};
+    Eigen::VectorXd const mesh{make_mesh(phases, opt.NE)};
+
+    // Guess: the coronagraph on its Keplerian orbit; the occulter free in free flight, on the alignment
+    // in science, blended with smooth steps in the acquisitions and in the first two hours after each
+    // science window (unless cold)
     Real const dL{data.resized - data.baseline};
     bool const resizing{resize_starts.size() == 2};
     auto const shape = [&] (Real const t) { // resize parameters (s1, s1', s2, s2') and the baseline (L, L')
@@ -252,7 +271,7 @@ namespace
       return std::array<Real, 6>{s1, s1_dot, s2, s2_dot, data.baseline + (s1 - s2)*dL, (s1_dot - s2_dot)*dL};
     };
     auto const occulter = [&] (Real const t) -> Vector6 {
-      Vector6 const c{on_orbit(t)}, o_free{on_orbit(t + dM)};
+      Vector6 const c{on_orbit(t)}, o_free{free_occulter(t)};
       auto const sh{shape(t)};
       Real const L{sh[4]}, L_dot{sh[5]};
       Vector6 o{o_free};
@@ -267,7 +286,7 @@ namespace
             o.tail<3>() += b_dot*(o_al.head<3>() - o_free.head<3>());
           }
         }
-        for (auto const & [a, e] : data.science) { // release: back to the phased orbit in two hours
+        for (auto const & [a, e] : data.science) { // release: onto the free arc in two hours
           if (t > e && t < e + 2.0*HOUR) {
             Vector6 const o_rel{aligned(t, c, L, L_dot)};
             auto const [b, b_dot] = smooth(t, e, e + 2.0*HOUR);
