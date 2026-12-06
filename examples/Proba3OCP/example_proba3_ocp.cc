@@ -30,6 +30,7 @@
 // <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -532,14 +533,17 @@ namespace
     write(t_mesh(0), true, nlp.x(z, 0), nlp.u(z, 0));
     Real const b[3]{(16.0 - std::sqrt(6.0))/36.0, (16.0 + std::sqrt(6.0))/36.0, 1.0/9.0};
     Real J_cm{0.0}, J_int{0.0}, dv_c{0.0}, dv_o{0.0}, peak_c{0.0}, peak_o{0.0}, g_max{0.0};
+    Real dense_c{0.0}, dense_o{0.0}; // peak thrusts on a fine grid inside the intervals
     Real const m_c{data.mass_c}, m_o{data.mass_o}, m_tot{m_c + m_o}, m_red{m_c*m_o/(m_c + m_o)};
     for (Integer k{0}; k < nlp.intervals(); ++k) {
       Real const t_k{t_mesh(k)}, h{t_mesh(k + 1) - t_mesh(k)};
       VectorF const x_k{nlp.x(z, k)};
       VectorU const u_k{nlp.u(z, k)};
+      std::array<VectorF, 3> X_k; // stage values
       for (Integer s{0}; s < 3; ++s) {
         VectorF x_s{x_k};
         for (Integer j{0}; j < 3; ++j) {x_s += tableau.A(s, j)*z.template segment<N>(nlp.K_index(k, j));}
+        X_k[s] = x_s;
         Real const t_s{t_k + tableau.c(s)*h};
         Vector6 const a{problem->template accelerations<Real>(x_s, u_k, t_s)};
         Vector3 const a_cm{(m_c*a.head<3>() + m_o*a.tail<3>())/m_tot}, a_rel{a.tail<3>() - a.head<3>()};
@@ -552,6 +556,30 @@ namespace
         if (problem->template science<Real>(t_s) > 0.5) {g_max = std::max(g_max, problem->template alignment<Real>(x_s, t_s).norm());}
         bool const last{s == 2};
         write(t_s, last, last ? nlp.x(z, k + 1) : x_s, u_k);
+      }
+      // Thrust between the stage points (the bounds are imposed at the nodes or at the stage points only):
+      // the differential states on the collocation polynomial through x_k and the stage values, the
+      // multipliers, algebraic and defined at the stages only in Radau IIA, on the one through the stages
+      constexpr Integer DENSE{20};
+      Real const theta[4]{0.0, tableau.c(0), tableau.c(1), tableau.c(2)};
+      VectorF const * const values[4]{&x_k, &X_k[0], &X_k[1], &X_k[2]};
+      auto const lagrange = [&theta] (Real const th, Integer const j, Integer const first) { // weight of point j
+        Real l{1.0};
+        for (Integer m{first}; m < 4; ++m) {if (m != j) {l *= (th - theta[m])/(theta[j] - theta[m]);}}
+        return l;
+      };
+      for (Integer d{0}; d <= DENSE; ++d) {
+        Real const th{static_cast<Real>(d)/DENSE};
+        VectorF x_d{VectorF::Zero()};
+        for (Integer j{0}; j < 4; ++j) {x_d += lagrange(th, j, 0)*(*values[j]);}
+        if constexpr (Problem::DAE) {
+          Vector3 lambda{Vector3::Zero()};
+          for (Integer j{1}; j < 4; ++j) {lambda += lagrange(th, j, 1)*values[j]->template segment<3>(Problem::MULTIPLIERS);}
+          x_d.template segment<3>(Problem::MULTIPLIERS) = lambda;
+        }
+        Vector6 const a{problem->template accelerations<Real>(x_d, u_k, t_k + th*h)};
+        dense_c = std::max(dense_c, m_c*a.head<3>().norm());
+        dense_o = std::max(dense_o, m_o*a.tail<3>().norm());
       }
     }
 
@@ -571,6 +599,7 @@ namespace
          << ", \"J\": " << (J_cm + J_int)*J_unit << ", \"J_cm\": " << J_cm*J_unit << ", \"J_int\": " << J_int*J_unit
          << ", \"J_ipopt\": " << J*problem->cost_scale() << ", \"dv_c\": " << dv_c*ACC_MS2*TIME_S << ", \"dv_o\": " << dv_o*ACC_MS2*TIME_S
          << ", \"peak_c_mN\": " << peak_c*ACC_MS2*1000.0 << ", \"peak_o_mN\": " << peak_o*ACC_MS2*1000.0
+         << ", \"peak_c_dense_mN\": " << dense_c*ACC_MS2*1000.0 << ", \"peak_o_dense_mN\": " << dense_o*ACC_MS2*1000.0
          << ", \"g_max_mm\": " << g_max*data.baseline*LENGTH_M*1000.0
          << ", \"last_inf_pr\": " << (history.empty() ? 0.0 : history.back().primal_infeasibility) << ", \"last_inf_du\": " << (history.empty() ? 0.0 : history.back().dual_infeasibility)
          << ", \"t_end\": " << t_end << ", \"time_s\": " << TIME_S << ", \"length_m\": " << LENGTH_M << ", \"acc_ms2\": " << ACC_MS2
