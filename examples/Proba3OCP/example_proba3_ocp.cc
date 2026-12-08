@@ -30,7 +30,9 @@
 // the fuel cost (and --stage-path); --coarse=NE first solves a coarser
 // mesh; --warm=<dir> starts from a previous solution; --ipopt=name:value sets any IPOPT option (its type
 // is inferred from the value). Output:
-// <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
+// <output_dir>/nodes.csv (one row per node and stage point), <output_dir>/multipliers.csv (the
+// multipliers of the thrust bounds, of the fuel slacks and of the separation, same rows) and
+// <output_dir>/summary.json.
 
 #include <algorithm>
 #include <array>
@@ -488,7 +490,8 @@ namespace
     }
     Real J{QUIET_NAN};
     std::vector<Sandals::IpoptIteration> history;
-    auto const status{Sandals::ipopt_solve(nlp, options, J, &history)};
+    Eigen::VectorXd lambda;
+    auto const status{Sandals::ipopt_solve(nlp, options, J, &history, &lambda)};
     Real const seconds{std::chrono::duration<Real>(std::chrono::steady_clock::now() - start).count()};
 
     { // the solution as rows of states and controls, for warm starts
@@ -504,6 +507,45 @@ namespace
         for (Integer c{0}; c < N; ++c) {out << "," << r.x[k](c);}
         for (Integer c{0}; c < U; ++c) {out << "," << r.u[k](c);}
         out << "\n";
+      }
+    }
+
+    // Multipliers, one row per node and stage point as in nodes.csv (IPOPT's sign convention, nonnegative
+    // on the active bounds, of the unscaled NLP whose cost is J_ipopt, in the nondimensional time):
+    //   t_h       the time in hours;
+    //   node      1 at the mesh nodes (the last stage point of Radau IIA is the next node);
+    //   muC, muO  the densities (per unit nondimensional time) at the stage points of the multipliers
+    //             of the thrust bounds |F_C|^2/F_C,max^2 <= 1, |F_O|^2/F_O,max^2 <= 1 (zero at the nodes
+    //             and where they are not imposed);
+    //   muC_n, muO_n  the multipliers of the same bounds at the nodes, as they are (not densities; zero
+    //             at the stage points and where they are not imposed);
+    //   eta       the mass of the separation (the pure state constraint) at the nodes, zero elsewhere;
+    //   nuCx_m, nuCx_p, ..., nuOz_p  (Objective::FUEL) the densities of the two sides s_i - a_i/a_max >= 0
+    //             (_m) and s_i + a_i/a_max >= 0 (_p) of the fuel slacks, per axis (inertial), C then O
+    //             (nonpositive in IPOPT's convention for these lower bounds).
+    {
+      auto const mult{nlp.multipliers(lambda)};
+      std::ofstream out(dir / "multipliers.csv");
+      out.precision(17);
+      out << "t_h,node,muC,muO,muC_n,muO_n,eta";
+      if constexpr (Problem::FUEL) {
+        for (char const s : {'C', 'O'}) {for (char const c : {'x', 'y', 'z'}) {for (char const * side : {"_m", "_p"}) {out << ",nu" << s << c << side;}}}
+      }
+      out << "\n";
+      auto const row = [&] (Real const t, Integer const node, Integer const stage) { // node or stage column, -1 if none
+        out << t/HOUR << "," << (node >= 0);
+        for (Integer i{0}; i < 2; ++i) {out << "," << (stage >= 0 ? mult.path_stages(i, stage) : 0.0);}
+        for (Integer i{0}; i < 2; ++i) {out << "," << (node >= 0 ? mult.path_nodes(i, node) : 0.0);}
+        out << "," << (node >= 0 ? mult.state(0, node) : 0.0);
+        if constexpr (Problem::FUEL) {
+          for (Integer i{0}; i < 12; ++i) {out << "," << (stage >= 0 ? mult.path_stages(Problem::FUEL_ROWS + i, stage) : 0.0);}
+        }
+        out << "\n";
+      };
+      auto const & t_m{nlp.t_mesh()};
+      row(t_m(0), 0, -1);
+      for (Integer k{0}; k < nlp.intervals(); ++k) {
+        for (Integer s{0}; s < 3; ++s) {row(t_m(k) + tableau.c(s)*(t_m(k + 1) - t_m(k)), s == 2 ? k + 1 : -1, 3*k + s);}
       }
     }
 
