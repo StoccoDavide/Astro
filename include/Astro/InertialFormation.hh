@@ -32,6 +32,14 @@ namespace Astro
     };
 
     /**
+    * \brief The thrust cost of InertialAlignment.
+    */
+    enum class Objective : Integer {
+      ENERGY = 0, /**< Energy: \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$. */
+      FUEL   = 1  /**< Fuel: \f$ \int (m_C\|\mathbf{a}_C\|_1 + m_O\|\mathbf{a}_O\|_1)\,dt \f$, one thruster pair per inertial axis. */
+    };
+
+    /**
     * \brief Data of a two-spacecraft inertial formation with switched alignment phases.
     */
     struct AlignmentData
@@ -46,6 +54,7 @@ namespace Astro
       Real distance_max{INFTY};    /**< Largest separation. */
       Real regularization{1.0};    /**< Weight \f$ \varepsilon \f$ of the controls acting on nothing (they vanish at the optimum for any weight). */
       Real penalty{1.0e4};         /**< Weight \f$ \rho \f$ of the penalty (Treatment::PENALTY). */
+      Real fuel_quadratic{1.0e-2}; /**< Weight of the energy cost added to the fuel cost (Objective::FUEL), which keeps the controls determined on the arcs where the thrust is off. */
       Real c_nominal{1.0};         /**< Typical change of the coronagraph's states (variable scaling). */
       Real trust{INFTY};           /**< Relative box on the elements p, f, g of the coronagraph around their initial values. */
       std::vector<std::pair<Real, Real>> science; /**< Science windows, where the alignment holds. */
@@ -57,8 +66,9 @@ namespace Astro
     * \brief Sizes of the inertial alignment problem.
     * \tparam C The coordinates of the spacecraft.
     * \tparam X The treatment of the alignment.
+    * \tparam K The thrust cost.
     */
-    template <Coordinates C, Treatment X>
+    template <Coordinates C, Treatment X, Objective K = Objective::ENERGY>
     struct InertialAlignmentSizes
     {
       static constexpr Integer S{Dynamics::Traits<C>::SIZE};             /**< States of one spacecraft. */
@@ -66,10 +76,13 @@ namespace Astro
       static constexpr Integer SHAPE_STATES{4};                          /**< Two resize parameters and their rates. */
       static constexpr Integer ALGEBRAIC{X == Treatment::DAE ? 3 : 0};   /**< Multipliers (internal force). */
       static constexpr Integer N{2*S + SHAPE_STATES + ALGEBRAIC};        /**< States. */
-      static constexpr Integer U{X == Treatment::PENALTY ? 11 : 14};     /**< Controls (with the dummy controls of the entry and node equalities). */
+      static constexpr Integer ENTRY{X == Treatment::PENALTY ? 8 : 11};  /**< Index of the dummy control of the entry rate. */
+      static constexpr Integer FUEL{ENTRY + 3};                          /**< Index of the thrust bounds of the fuel cost (Objective::FUEL). */
+      static constexpr Integer U{FUEL + (K == Objective::FUEL ? 6 : 0)}; /**< Controls (with the dummy controls of the entry and node equalities). */
       static constexpr Integer M{2*H + ALGEBRAIC};                       /**< Invariants. */
       static constexpr Integer NB{N + 4};                                /**< Initial states and final resize. */
-      static constexpr Integer NG{X == Treatment::PENALTY ? 6 : 9};      /**< Thrust bounds, separation, entry rate, and alignment (entry or nodes). */
+      static constexpr Integer NG0{X == Treatment::PENALTY ? 6 : 9};     /**< Thrust bounds, separation, entry rate, and alignment (entry or nodes). */
+      static constexpr Integer NG{NG0 + (K == Objective::FUEL ? 12 : 0)}; /**< With the two sides of the thrust bounds of the fuel cost. */
     };
 
     /**
@@ -106,7 +119,9 @@ namespace Astro
     * \f$ in the cost.
     *
     * The cost is \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$, divided by the
-    * cost of the occulter at its largest force over the horizon (see cost_scale()), plus the
+    * cost of the occulter at its largest force over the horizon (see cost_scale()), or, with
+    * Objective::FUEL, the fuel \f$ \int (m_C\|\mathbf{a}_C\|_1 + m_O\|\mathbf{a}_O\|_1)\,dt \f$
+    * (see fuel_cost()) plus a small multiple of it, plus the
     * regularization \f$ \varepsilon \f$ of the controls that act on nothing (\f$ \boldsymbol{\eta} \f$
     * in science, \f$ w_s \f$ outside their windows, the dummy controls of the switched path
     * equalities): these controls affect nothing else, so they
@@ -121,21 +136,33 @@ namespace Astro
     * The controls are \f$ [\mathbf{u}; \boldsymbol{\eta}; w_1; w_2; \mathbf{v}_g; \mathbf{v}_{\dot{g}}] \f$:
     * the common thrust acceleration, the relative force, the resize controls, and the dummy controls of
     * the alignment equality (at the entry nodes, or at all the science nodes for Treatment::NODES) and
-    * of the entry rate (none of them for Treatment::PENALTY but the entry rate).
+    * of the entry rate (none of them for Treatment::PENALTY but the entry rate), followed, with
+    * Objective::FUEL, by the thrust bounds \f$ \mathbf{s}_C, \mathbf{s}_O \geq \mathbf{0} \f$.
+    *
+    * The fuel is not smooth in the thrust, and the thrust of the DAE contains the multipliers, which
+    * are not controls: the absolute values cannot be split into controls. Each one is bounded instead
+    * by a slack control, \f$ -s_{C,i} \leq a_{C,i}/\bar{a}_C \leq s_{C,i} \f$ (scaled by the largest
+    * acceleration \f$ \bar{a}_C = F_C/m_C \f$, and likewise for the occulter), and the cost is
+    * linear in the slacks, which equal the absolute values at the optimum: the controls are exactly
+    * zero on the arcs where a thruster is off. The two sides are mixed constraints (they contain the
+    * controls and the multipliers), imposed at the stage points only (see stage_path_constraints_lower()),
+    * where the multipliers and the controls of the same interval meet; since the controls are
+    * piecewise constant, the slack bounds the largest absolute value over the stages of each interval.
     *
     * The states are \f$ [\mathbf{x}_C; \mathbf{d}; \sigma_1; \dot{\sigma}_1; \sigma_2;
     * \dot{\sigma}_2; \boldsymbol{\lambda}] \f$, where the occulter is described by its scaled offset
     * \f$ \mathbf{d} = (\mathbf{x}_O - \mathbf{x}_C)/L_0 \f$ from the coronagraph (see absolute()).
     * \tparam C The coordinates of the spacecraft.
     * \tparam X The treatment of the alignment.
+    * \tparam K The thrust cost.
     */
-    template <Coordinates C, Treatment X = Treatment::DAE>
-    class InertialAlignment : public Sandals::OptimalControlProblemAD<InertialAlignment<C, X>, InertialAlignmentSizes<C, X>::N,
-      InertialAlignmentSizes<C, X>::U, InertialAlignmentSizes<C, X>::M, InertialAlignmentSizes<C, X>::NB, InertialAlignmentSizes<C, X>::NG>
+    template <Coordinates C, Treatment X = Treatment::DAE, Objective K = Objective::ENERGY>
+    class InertialAlignment : public Sandals::OptimalControlProblemAD<InertialAlignment<C, X, K>, InertialAlignmentSizes<C, X, K>::N,
+      InertialAlignmentSizes<C, X, K>::U, InertialAlignmentSizes<C, X, K>::M, InertialAlignmentSizes<C, X, K>::NB, InertialAlignmentSizes<C, X, K>::NG>
     {
     public:
-      using Sizes = InertialAlignmentSizes<C, X>;
-      using Base  = Sandals::OptimalControlProblemAD<InertialAlignment<C, X>, Sizes::N, Sizes::U, Sizes::M, Sizes::NB, Sizes::NG>;
+      using Sizes = InertialAlignmentSizes<C, X, K>;
+      using Base  = Sandals::OptimalControlProblemAD<InertialAlignment<C, X, K>, Sizes::N, Sizes::U, Sizes::M, Sizes::NB, Sizes::NG>;
       template <typename T> using StateVector     = typename Base::template StateVector<T>;
       template <typename T> using ControlVector   = typename Base::template ControlVector<T>;
       template <typename T> using InvariantVector = typename Base::template InvariantVector<T>;
@@ -150,6 +177,10 @@ namespace Astro
       static constexpr Integer FAST_ANGLE{S - 1};                 /**< Index of the fast angle (quaternionic elements). */
       static constexpr Integer MULTIPLIERS{2*S + 4};              /**< Index of the multipliers (DAE only). */
       static constexpr bool    DAE{X == Treatment::DAE};          /**< The alignment is held by multipliers. */
+      static constexpr bool    FUEL{K == Objective::FUEL};        /**< The cost is the fuel. */
+      static constexpr Integer ENTRY{Sizes::ENTRY};               /**< Index of the dummy control of the entry rate. */
+      static constexpr Integer SLACKS{Sizes::FUEL};               /**< Index of the thrust bounds of the fuel cost. */
+      static constexpr Integer FUEL_ROWS{Sizes::NG0};             /**< Index of the path constraints of the fuel cost. */
 
     private:
       Model<C, 2>                  m_model;       /**< The two spacecraft (C first). */
@@ -225,6 +256,7 @@ namespace Astro
             u_lo.template segment<3>(3).setConstant(-f/t_data.mass_o); u_up.template segment<3>(3).setConstant(f/t_data.mass_o);
           }
         }
+        if constexpr (FUEL) {u_lo.template tail<6>().setZero();} // the thrust bounds, in units of the largest accelerations
         this->x_bounds(x_lo, x_up);
         this->u_bounds(u_lo, u_up);
       }
@@ -576,8 +608,26 @@ namespace Astro
       }
 
       /**
-      * Evaluate the running cost: the thrust cost, the regularization of the controls acting on
-      * nothing and, for Treatment::PENALTY, the penalty of the alignment, all divided by cost_scale().
+      * Evaluate the fuel cost (Objective::FUEL): the thrust bounds weighted by the largest forces,
+      * \f$ F_C\sum_i s_{C,i} + F_O\sum_i s_{O,i} \f$, which at the optimum equals \f$
+      * m_C\|\mathbf{a}_C\|_1 + m_O\|\mathbf{a}_O\|_1 \f$, divided by \f$ F_O t_f \f$ (the fuel of the
+      * occulter at its largest force on one axis over the whole horizon).
+      * \param[in] u The controls.
+      * \return The scaled fuel cost.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      T fuel_cost(ControlVector<T> const & u) const
+      {
+        Real const ratio{this->m_data.force_c/this->m_data.force_o};
+        return (ratio*u.template segment<3>(SLACKS).sum() + u.template segment<3>(SLACKS + 3).sum())*T(1.0/(this->t_end() - this->t_ini()));
+      }
+
+      /**
+      * Evaluate the running cost: the thrust cost (for Objective::FUEL, the fuel plus
+      * AlignmentData::fuel_quadratic times the energy), the regularization of the controls acting on
+      * nothing and, for Treatment::PENALTY, the penalty of the alignment, all (but the fuel) divided
+      * by cost_scale().
       * \param[in] x The states.
       * \param[in] u The controls.
       * \param[in] t The time.
@@ -588,6 +638,7 @@ namespace Astro
       T running_cost(StateVector<T> const & x, ControlVector<T> const & u, T const & t) const
       {
         T cost{this->effort<T>(x, u, t)};
+        if constexpr (FUEL) {cost *= this->m_data.fuel_quadratic;}
         Real const eps{this->m_data.regularization}, m_o{this->m_data.mass_o};
         Real const L0{this->m_data.baseline};
         T const chi{this->science<T>(t)};
@@ -595,7 +646,7 @@ namespace Astro
         if constexpr (DAE) {cost += (eps/m_o)*chi*u.template segment<3>(3).squaredNorm();}
         {
           Real const f{this->m_data.force_o/m_o};
-          cost += eps*m_o*f*f*u.template tail<3>().squaredNorm(); // dummy control of the entry rate
+          cost += eps*m_o*f*f*u.template segment<3>(ENTRY).squaredNorm(); // dummy control of the entry rate
         }
         if constexpr (X != Treatment::PENALTY) { // dummy control of the alignment equality
           Real const f{this->m_data.force_o/m_o};
@@ -605,7 +656,8 @@ namespace Astro
           Real const f{this->m_data.force_o/m_o};
           cost += this->m_data.penalty*m_o*f*f*chi*this->alignment<T>(x, t).squaredNorm();
         }
-        return cost/this->cost_scale();
+        if constexpr (FUEL) {return cost/this->cost_scale() + this->fuel_cost<T>(u);}
+        else {return cost/this->cost_scale();}
       }
 
       /**
@@ -632,7 +684,8 @@ namespace Astro
       * Evaluate the path constraints: the squared thrust forces (scaled by their bounds), the squared
       * separation (scaled by \f$ L_0^2 \f$), the switched alignment rate at the entry nodes and the
       * switched alignment (at the entry nodes for Treatment::DAE, at all the science nodes for
-      * Treatment::NODES).
+      * Treatment::NODES) and, for Objective::FUEL, the two sides of the thrust bounds, \f$ s_i \mp
+      * a_i/\bar{a} \geq 0 \f$.
       * \param[in] x The states.
       * \param[in] u The controls.
       * \param[in] t The time.
@@ -654,12 +707,19 @@ namespace Astro
         // never vanishes
         T const entry{this->entry<T>(t)};
         T const entry_rate{this->m_data.entry_rate ? entry : T(0.0)};
-        g.template segment<3>(3) = entry_rate*this->alignment_rate<T>(x, t) + (1.0 - entry_rate)*u.template tail<3>();
+        g.template segment<3>(3) = entry_rate*this->alignment_rate<T>(x, t) + (1.0 - entry_rate)*u.template segment<3>(ENTRY);
         if constexpr (X == Treatment::NODES) { // the alignment at every node of the windows
           T const chi{this->science_node<T>(t)};
           g.template segment<3>(6) = chi*this->alignment<T>(x, t) + (1.0 - chi)*u.template segment<3>(8);
         } else if constexpr (DAE) { // the alignment at the first node of each window (the end of the acquisition)
           g.template segment<3>(6) = entry*this->alignment<T>(x, t) + (1.0 - entry)*u.template segment<3>(8);
+        }
+        if constexpr (FUEL) {
+          for (Integer i{0}; i < 6; ++i) {
+            T const a_i{a(i)*T(1.0/(i < 3 ? fc : fo))};
+            g(FUEL_ROWS + 2*i)     = u(SLACKS + i) - a_i;
+            g(FUEL_ROWS + 2*i + 1) = u(SLACKS + i) + a_i;
+          }
         }
         return g;
       }
@@ -671,6 +731,7 @@ namespace Astro
         g(0) = g(1) = -INFTY;
         Real const L{this->m_data.baseline};
         g(2) = Power2(this->m_data.distance_min/L);
+        if constexpr (FUEL) {g.tail(12).setConstant(-INFTY);} // the thrust bounds of the fuel: at the stage points only
         return g;
       }
 
@@ -681,15 +742,18 @@ namespace Astro
         g(0) = g(1) = 1.0;
         Real const L{this->m_data.baseline};
         g(2) = std::isfinite(this->m_data.distance_max) ? Power2(this->m_data.distance_max/L) : INFTY;
+        if constexpr (FUEL) {g.tail(12).setConstant(INFTY);}
         return g;
       }
 
       /** \return The path constraints lower bounds at the stage points: the thrust and distance bounds
-      * only, the entry rate and the node alignment being conditions at the nodes. */
+      * and, for Objective::FUEL, the thrust bounds of the fuel; the entry rate and the node alignment
+      * are conditions at the nodes. */
       VectorX stage_path_constraints_lower() const override
       {
         VectorX g{this->path_constraints_lower()};
-        g.tail(Sizes::NG - 3).setConstant(-INFTY);
+        g.segment(3, Sizes::NG0 - 3).setConstant(-INFTY);
+        if constexpr (FUEL) {g.tail(12).setZero();}
         return g;
       }
 
@@ -697,7 +761,8 @@ namespace Astro
       VectorX stage_path_constraints_upper() const override
       {
         VectorX g{this->path_constraints_upper()};
-        g.tail(Sizes::NG - 3).setConstant(INFTY);
+        g.segment(3, Sizes::NG0 - 3).setConstant(INFTY);
+        if constexpr (FUEL) {g.tail(12).setConstant(INFTY);}
         return g;
       }
 

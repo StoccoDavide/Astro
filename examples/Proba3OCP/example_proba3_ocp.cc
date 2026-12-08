@@ -13,7 +13,7 @@
 // science (the occulter 144 m sunward of the coronagraph), with a 20-minute resize of the baseline
 // in a chosen orbit (Astro::Formation::InertialAlignment). Usage:
 //
-//   example_proba3_ocp <output_dir> [--formulation=A|Acart|B1|B2] [--model=M0|M1] [--NE=120]
+//   example_proba3_ocp <output_dir> [--formulation=A|Afuel|Acart|B1|B2] [--model=M0|M1] [--NE=120]
 //                      [--orbits=2] [--resize-orbit=2] [--resize-min=20] [--cold] [--hold-perigee] [--no-entry]
 //                      [--tol=1e-8] [--max-iter=3000] [--loose] [--penalty=1e4] [--stage-path]
 //                      [--coarse=NE] [--warm=<dir>] [--ipopt=name:value]
@@ -24,7 +24,8 @@
 // eccentric anomaly (NE intervals per orbit), each phase meshed separately, with 20 intervals in
 // each resize window. --cold starts from the free-flight orbits (no alignment in the guess);
 // --hold-perigee joins the first two science windows through perigee (the negative check);
-// --stage-path imposes the thrust bounds also at the stage points; --coarse=NE first solves a coarser
+// --stage-path imposes the thrust bounds also at the stage points; Afuel is A with the fuel cost
+// (the thrust bounds of the fuel at the stage points); --coarse=NE first solves a coarser
 // mesh; --warm=<dir> starts from a previous solution; --ipopt=name:value sets any IPOPT option (its type
 // is inferred from the value). Output:
 // <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
@@ -197,10 +198,10 @@ namespace
     return {tau*tau*(3.0 - 2.0*tau), 6.0*tau*(1.0 - tau)/(b - a)};
   }
 
-  template <Coordinates C, Treatment X>
+  template <Coordinates C, Treatment X, Objective K = Objective::ENERGY>
   int run(Options const & opt, std::filesystem::path const & dir)
   {
-    using Problem = InertialAlignment<C, X>;
+    using Problem = InertialAlignment<C, X, K>;
     using VectorF = typename Problem::VectorF;
     using VectorU = typename Problem::VectorU;
     constexpr Integer N{Problem::Sizes::N}, U{Problem::Sizes::U}, M{Problem::Sizes::M}, S{Problem::S};
@@ -348,6 +349,11 @@ namespace
         Real const a{data.resize[r].first}, b{data.resize[r].second}, tau{(t - a)/(b - a)};
         if (tau > 0.0 && tau < 1.0) {u(6 + r) = 6.0*(1.0 - 2.0*tau)/Power2(b - a);}
       }
+      if constexpr (Problem::FUEL) { // the thrust bounds just above the absolute values of the guess
+        Vector6 const a{problem->template accelerations<Real>(x_guess(t), u, t)};
+        Real const fc{data.force_c/data.mass_c}, fo{data.force_o/data.mass_o};
+        for (Integer i{0}; i < 6; ++i) {u(Problem::SLACKS + i) = std::abs(a(i))/(i < 3 ? fc : fo) + 1.0e-3;}
+      }
       return u;
     }};
 
@@ -471,7 +477,7 @@ namespace
 
     NLP nlp(problem, tableau, mesh);
     nlp.enable_scaling(); // the nominal magnitudes of InertialAlignment (offsets, forces, resize rates)
-    if (opt.stage_path) {nlp.enable_stage_path();}
+    if (opt.stage_path || Problem::FUEL) {nlp.enable_stage_path();} // the fuel bounds are at the stage points only
     {
       Eigen::VectorXd const z0{guess_vector(nlp, mesh, xg, ug)};
       nlp.guess(z0);
@@ -533,6 +539,7 @@ namespace
     write(t_mesh(0), true, nlp.x(z, 0), nlp.u(z, 0));
     Real const b[3]{(16.0 - std::sqrt(6.0))/36.0, (16.0 + std::sqrt(6.0))/36.0, 1.0/9.0};
     Real J_cm{0.0}, J_int{0.0}, dv_c{0.0}, dv_o{0.0}, peak_c{0.0}, peak_o{0.0}, g_max{0.0};
+    Real fuel{0.0}; // the fuel, the integral of m_C |a_C|_1 + m_O |a_O|_1 (an impulse)
     Real dense_c{0.0}, dense_o{0.0}; // peak thrusts on a fine grid inside the intervals
     Real const m_c{data.mass_c}, m_o{data.mass_o}, m_tot{m_c + m_o}, m_red{m_c*m_o/(m_c + m_o)};
     for (Integer k{0}; k < nlp.intervals(); ++k) {
@@ -551,6 +558,7 @@ namespace
         J_int += b[s]*h*m_red*a_rel.squaredNorm();
         dv_c += b[s]*h*a.head<3>().norm();
         dv_o += b[s]*h*a.tail<3>().norm();
+        fuel += b[s]*h*(m_c*a.head<3>().lpNorm<1>() + m_o*a.tail<3>().lpNorm<1>());
         peak_c = std::max(peak_c, m_c*a.head<3>().norm());
         peak_o = std::max(peak_o, m_o*a.tail<3>().norm());
         if (problem->template science<Real>(t_s) > 0.5) {g_max = std::max(g_max, problem->template alignment<Real>(x_s, t_s).norm());}
@@ -587,7 +595,7 @@ namespace
     Real const J_unit{ACC_MS2*ACC_MS2*TIME_S};
     std::ofstream json(dir / "summary.json");
     json.precision(10);
-    json << "{\"formulation\": \"" << opt.formulation << "\", \"model\": \"" << opt.model << "\", \"NE\": " << opt.NE
+    json << "{\"formulation\": \"" << opt.formulation << "\", \"objective\": \"" << (Problem::FUEL ? "fuel" : "energy") << "\", \"model\": \"" << opt.model << "\", \"NE\": " << opt.NE
          << ", \"orbits\": " << opt.orbits << ", \"resize_orbit\": " << opt.resize_orbit << ", \"cold\": " << (opt.cold ? "true" : "false") << ", \"hold_perigee\": " << (opt.hold_perigee ? "true" : "false")
          << ", \"tol\": " << opt.tol << ", \"penalty\": " << opt.penalty << ", \"resize_min\": " << opt.resize_min
          << ", \"status\": " << static_cast<int>(status) << ", \"succeeded\": " << (status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level ? "true" : "false")
@@ -597,7 +605,7 @@ namespace
          << ", \"intervals\": " << nlp.intervals() << ", \"variables\": " << nlp.variables_number()
          << ", \"states\": " << N << ", \"controls\": " << U << ", \"invariants\": " << M
          << ", \"J\": " << (J_cm + J_int)*J_unit << ", \"J_cm\": " << J_cm*J_unit << ", \"J_int\": " << J_int*J_unit
-         << ", \"J_ipopt\": " << J*problem->cost_scale() << ", \"dv_c\": " << dv_c*ACC_MS2*TIME_S << ", \"dv_o\": " << dv_o*ACC_MS2*TIME_S
+         << ", \"J_ipopt\": " << J*problem->cost_scale() << ", \"dv_c\": " << dv_c*ACC_MS2*TIME_S << ", \"dv_o\": " << dv_o*ACC_MS2*TIME_S << ", \"fuel_Ns\": " << fuel*ACC_MS2*TIME_S
          << ", \"peak_c_mN\": " << peak_c*ACC_MS2*1000.0 << ", \"peak_o_mN\": " << peak_o*ACC_MS2*1000.0
          << ", \"peak_c_dense_mN\": " << dense_c*ACC_MS2*1000.0 << ", \"peak_o_dense_mN\": " << dense_o*ACC_MS2*1000.0
          << ", \"g_max_mm\": " << g_max*data.baseline*LENGTH_M*1000.0
@@ -617,7 +625,7 @@ namespace
     json << "]}\n";
     std::cout << "proba3 " << opt.formulation << ": " << (status == Ipopt::Solve_Succeeded ? "optimal" : status == Ipopt::Solved_To_Acceptable_Level ? "acceptable" : "NOT converged (status " + std::to_string(static_cast<int>(status)) + ")")
               << ", J = " << (J_cm + J_int)*J_unit << " N^2 s/kg, " << history.size() << " iterations, " << seconds << " s, max |g| on the stages = "
-              << g_max*data.baseline*LENGTH_M*1000.0 << " mm" << std::endl;
+              << g_max*data.baseline*LENGTH_M*1000.0 << " mm, fuel = " << fuel*ACC_MS2*TIME_S << " N s" << std::endl;
     return (status == Ipopt::Solve_Succeeded || status == Ipopt::Solved_To_Acceptable_Level) ? 0 : 2;
   }
 } // namespace
@@ -652,6 +660,7 @@ int main(int argc, char ** argv)
   }
   std::filesystem::create_directories(dir);
   if (opt.formulation == "A") {return run<Coordinates::QUATERNIONIC, Treatment::DAE>(opt, dir);}
+  if (opt.formulation == "Afuel") {return run<Coordinates::QUATERNIONIC, Treatment::DAE, Objective::FUEL>(opt, dir);}
   if (opt.formulation == "Acart") {return run<Coordinates::CARTESIAN, Treatment::DAE>(opt, dir);}
   if (opt.formulation == "B1") {return run<Coordinates::QUATERNIONIC, Treatment::NODES>(opt, dir);}
   if (opt.formulation == "B2") {return run<Coordinates::QUATERNIONIC, Treatment::PENALTY>(opt, dir);}
