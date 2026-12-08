@@ -59,7 +59,7 @@ namespace Astro
       Real trust{INFTY};           /**< Relative box on the elements p, f, g of the coronagraph around their initial values. */
       std::vector<std::pair<Real, Real>> science; /**< Science windows, where the alignment holds. */
       bool entry_rate{true}; /**< Impose a zero alignment rate at the first node of each science window. */
-      bool mixed_at_stages{false}; /**< The thrust bounds (mixed constraints) at the stage points only, the separation (a pure state constraint) at the nodes only: the transcription must impose the path constraints at the stage points. */
+      bool mixed_at_stages{false}; /**< The thrust bounds (mixed constraints) at the stage points only (the separation, a pure state constraint, is always at the nodes): the transcription must impose the path constraints at the stage points. */
       std::array<std::pair<Real, Real>, 2> resize{{{-2.0, -1.0}, {-2.0, -1.0}}}; /**< Shrink and expand windows. */
     };
 
@@ -82,8 +82,9 @@ namespace Astro
       static constexpr Integer U{FUEL + (K == Objective::FUEL ? 6 : 0)}; /**< Controls (with the dummy controls of the entry and node equalities). */
       static constexpr Integer M{2*H + ALGEBRAIC};                       /**< Invariants. */
       static constexpr Integer NB{N + 4};                                /**< Initial states and final resize. */
-      static constexpr Integer NG0{X == Treatment::PENALTY ? 6 : 9};     /**< Thrust bounds, separation, entry rate, and alignment (entry or nodes). */
+      static constexpr Integer NG0{X == Treatment::PENALTY ? 5 : 8};     /**< Thrust bounds, entry rate, and alignment (entry or nodes). */
       static constexpr Integer NG{NG0 + (K == Objective::FUEL ? 12 : 0)}; /**< With the two sides of the thrust bounds of the fuel cost. */
+      static constexpr Integer NQ{1};                                    /**< Pure state constraints: the separation. */
     };
 
     /**
@@ -117,7 +118,7 @@ namespace Astro
     * Treatment::PENALTY the spacecraft are free (an ODE, with the inertial thrust accelerations as
     * controls), and the alignment is a path equality at the nodes of the windows (with a dummy control
     * elsewhere, so that the constraint rows never vanish) or the penalty \f$ \rho\chi\|\mathbf{g}\|^2
-    * \f$ in the cost.
+    * \f$ in the cost. The separation is a pure state constraint, imposed at the nodes.
     *
     * The cost is \f$ \int (m_C\|\mathbf{a}_C\|^2 + m_O\|\mathbf{a}_O\|^2)\,dt \f$, divided by the
     * cost of the occulter at its largest force over the horizon (see cost_scale()), or, with
@@ -128,7 +129,7 @@ namespace Astro
     * equalities): these controls affect nothing else, so they
     * vanish at the optimum for any weight, and the weight (one, in the units of the cost) only keeps
     * the Hessian well conditioned; with a tiny weight IPOPT takes huge steps along them. The path constraints bound the thrust forces of
-    * both spacecraft and the separation. The perturbations of a Constellation::Environment act on both.
+    * both spacecraft, the state constraint the separation. The perturbations of a Constellation::Environment act on both.
     * A resize window outside the horizon is not used: its parameter is decoupled from the formation
     * (the baseline ignores it) and driven by its control over the whole horizon, with the
     * regularization, back to zero at the final time (so that the final conditions do not repeat the
@@ -159,16 +160,18 @@ namespace Astro
     */
     template <Coordinates C, Treatment X = Treatment::DAE, Objective K = Objective::ENERGY>
     class InertialAlignment : public Sandals::OptimalControlProblemAD<InertialAlignment<C, X, K>, InertialAlignmentSizes<C, X, K>::N,
-      InertialAlignmentSizes<C, X, K>::U, InertialAlignmentSizes<C, X, K>::M, InertialAlignmentSizes<C, X, K>::NB, InertialAlignmentSizes<C, X, K>::NG>
+      InertialAlignmentSizes<C, X, K>::U, InertialAlignmentSizes<C, X, K>::M, InertialAlignmentSizes<C, X, K>::NB, InertialAlignmentSizes<C, X, K>::NG,
+      InertialAlignmentSizes<C, X, K>::NQ>
     {
     public:
       using Sizes = InertialAlignmentSizes<C, X, K>;
-      using Base  = Sandals::OptimalControlProblemAD<InertialAlignment<C, X, K>, Sizes::N, Sizes::U, Sizes::M, Sizes::NB, Sizes::NG>;
+      using Base  = Sandals::OptimalControlProblemAD<InertialAlignment<C, X, K>, Sizes::N, Sizes::U, Sizes::M, Sizes::NB, Sizes::NG, Sizes::NQ>;
       template <typename T> using StateVector     = typename Base::template StateVector<T>;
       template <typename T> using ControlVector   = typename Base::template ControlVector<T>;
       template <typename T> using InvariantVector = typename Base::template InvariantVector<T>;
       template <typename T> using BoundaryVector  = typename Base::template BoundaryVector<T>;
       template <typename T> using PathVector      = typename Base::template PathVector<T>;
+      template <typename T> using StateConstraintVector = typename Base::template StateConstraintVector<T>;
       using VectorF = typename Base::VectorF;
       using VectorU = typename Base::VectorU;
       using VectorX = typename Base::VectorX;
@@ -682,8 +685,8 @@ namespace Astro
       }
 
       /**
-      * Evaluate the path constraints: the squared thrust forces (scaled by their bounds), the squared
-      * separation (scaled by \f$ L_0^2 \f$), the switched alignment rate at the entry nodes and the
+      * Evaluate the path constraints: the squared thrust forces (scaled by their bounds), the
+      * switched alignment rate at the entry nodes and the
       * switched alignment (at the entry nodes for Treatment::DAE, at all the science nodes for
       * Treatment::NODES) and, for Objective::FUEL, the two sides of the thrust bounds, \f$ s_i \mp
       * a_i/\bar{a} \geq 0 \f$.
@@ -697,23 +700,21 @@ namespace Astro
       PathVector<T> path(StateVector<T> const & x, ControlVector<T> const & u, T const & t) const
       {
         Vector6T<T> const a{this->accelerations<T>(x, u, t)};
-        Vector3T<T> const d{this->template cartesian<T>(x, 1).template head<3>() - this->template cartesian<T>(x, 0).template head<3>()};
         PathVector<T> g;
         Real const fc{this->m_data.force_c/this->m_data.mass_c}, fo{this->m_data.force_o/this->m_data.mass_o};
         g(0) = a.template head<3>().squaredNorm()*T(1.0/(fc*fc));
         g(1) = a.template tail<3>().squaredNorm()*T(1.0/(fo*fo));
-        g(2) = d.squaredNorm()*T(1.0/(this->m_data.baseline*this->m_data.baseline));
         // Entry into science: the alignment rate is zero at the first node of each window (with g = 0,
         // a consistent start of the index-2 DAE); elsewhere the row fixes a dummy control, so that it
         // never vanishes
         T const entry{this->entry<T>(t)};
         T const entry_rate{this->m_data.entry_rate ? entry : T(0.0)};
-        g.template segment<3>(3) = entry_rate*this->alignment_rate<T>(x, t) + (1.0 - entry_rate)*u.template segment<3>(ENTRY);
+        g.template segment<3>(2) = entry_rate*this->alignment_rate<T>(x, t) + (1.0 - entry_rate)*u.template segment<3>(ENTRY);
         if constexpr (X == Treatment::NODES) { // the alignment at every node of the windows
           T const chi{this->science_node<T>(t)};
-          g.template segment<3>(6) = chi*this->alignment<T>(x, t) + (1.0 - chi)*u.template segment<3>(8);
+          g.template segment<3>(5) = chi*this->alignment<T>(x, t) + (1.0 - chi)*u.template segment<3>(8);
         } else if constexpr (DAE) { // the alignment at the first node of each window (the end of the acquisition)
-          g.template segment<3>(6) = entry*this->alignment<T>(x, t) + (1.0 - entry)*u.template segment<3>(8);
+          g.template segment<3>(5) = entry*this->alignment<T>(x, t) + (1.0 - entry)*u.template segment<3>(8);
         }
         if constexpr (FUEL) {
           for (Integer i{0}; i < 6; ++i) {
@@ -730,8 +731,6 @@ namespace Astro
       {
         VectorX g(VectorX::Zero(Sizes::NG));
         g(0) = g(1) = -INFTY;
-        Real const L{this->m_data.baseline};
-        g(2) = Power2(this->m_data.distance_min/L);
         if constexpr (FUEL) {g.tail(12).setConstant(-INFTY);} // the thrust bounds of the fuel: at the stage points only
         return g;
       }
@@ -741,20 +740,16 @@ namespace Astro
       {
         VectorX g(VectorX::Zero(Sizes::NG));
         g(0) = g(1) = this->m_data.mixed_at_stages ? INFTY : 1.0; // with mixed_at_stages, at the stage points only
-        Real const L{this->m_data.baseline};
-        g(2) = std::isfinite(this->m_data.distance_max) ? Power2(this->m_data.distance_max/L) : INFTY;
         if constexpr (FUEL) {g.tail(12).setConstant(INFTY);}
         return g;
       }
 
-      /** \return The path constraints lower bounds at the stage points: the thrust bounds, the
-      * separation (unless AlignmentData::mixed_at_stages, which keeps this pure state constraint at
-      * the nodes) and, for Objective::FUEL, the thrust bounds of the fuel; the entry rate and the node
-      * alignment are conditions at the nodes. */
+      /** \return The path constraints lower bounds at the stage points: the thrust bounds and, for
+      * Objective::FUEL, the thrust bounds of the fuel; the entry rate and the node alignment are
+      * conditions at the nodes. */
       VectorX stage_path_constraints_lower() const override
       {
         VectorX g(VectorX::Constant(Sizes::NG, -INFTY));
-        if (!this->m_data.mixed_at_stages) {g(2) = this->path_constraints_lower()(2);}
         if constexpr (FUEL) {g.tail(12).setZero();}
         return g;
       }
@@ -764,8 +759,35 @@ namespace Astro
       {
         VectorX g(VectorX::Constant(Sizes::NG, INFTY));
         g(0) = g(1) = 1.0;
-        if (!this->m_data.mixed_at_stages) {g(2) = this->path_constraints_upper()(2);}
         return g;
+      }
+
+      /**
+      * Evaluate the pure state constraints: the squared separation, scaled by \f$ L_0^2 \f$. They are
+      * imposed at the nodes, where their multipliers are the masses of a measure.
+      * \param[in] x The states.
+      * \param[in] t The time.
+      * \return The state constraints.
+      * \tparam T The scalar type.
+      */
+      template <typename T>
+      StateConstraintVector<T> state(StateVector<T> const & x, T const & /*t*/) const
+      {
+        Vector3T<T> const d{this->template cartesian<T>(x, 1).template head<3>() - this->template cartesian<T>(x, 0).template head<3>()};
+        StateConstraintVector<T> q;
+        q(0) = d.squaredNorm()*T(1.0/(this->m_data.baseline*this->m_data.baseline));
+        return q;
+      }
+
+      /** \return The state constraints lower bounds: the smallest separation. */
+      VectorX state_constraints_lower() const override
+      {return VectorX::Constant(1, Power2(this->m_data.distance_min/this->m_data.baseline));}
+
+      /** \return The state constraints upper bounds: the largest separation. */
+      VectorX state_constraints_upper() const override
+      {
+        Real const d{this->m_data.distance_max};
+        return VectorX::Constant(1, std::isfinite(d) ? Power2(d/this->m_data.baseline) : INFTY);
       }
 
       /**

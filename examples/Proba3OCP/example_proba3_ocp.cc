@@ -24,10 +24,10 @@
 // eccentric anomaly (NE intervals per orbit), each phase meshed separately, with 20 intervals in
 // each resize window. --cold starts from the free-flight orbits (no alignment in the guess);
 // --hold-perigee joins the first two science windows through perigee (the negative check);
-// --stage-path imposes the path constraints (thrust bounds) also at the stage points; --stage-only imposes
-// the thrust bounds (mixed constraints) at the stage points only and the separation (a pure state
-// constraint) at the nodes only (a lower cost, but slower to converge); Afuel is A with the fuel cost
-// (and --stage-path); --coarse=NE first solves a coarser
+// --stage-path imposes the thrust bounds also at the stage points; --stage-only imposes them (mixed
+// constraints) at the stage points only (a lower cost, slower to converge: warm start it from a
+// --stage-path solution); the separation (a pure state constraint) is at the nodes; Afuel is A with
+// the fuel cost (and --stage-path); --coarse=NE first solves a coarser
 // mesh; --warm=<dir> starts from a previous solution; --ipopt=name:value sets any IPOPT option (its type
 // is inferred from the value). Output:
 // <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
@@ -118,7 +118,7 @@ namespace
     Real resize_min{20.0};
     Integer max_iter{3000};
     bool stage_path{false}; // impose the path constraints (thrust bounds) also at the stage points
-    bool stage_only{false}; // the thrust bounds at the stage points only, the separation at the nodes only
+    bool stage_only{false}; // the thrust bounds at the stage points only
     bool strict{true}; // only an optimal solution at the tolerance (--loose: also an acceptable one)
     Integer coarse{0};       // mesh continuation: NE of the coarse mesh (0: none)
     std::string warm;        // warm start: the directory of a previous solution
@@ -232,7 +232,7 @@ namespace
       if (ph.kind == 3) {resize_starts.push_back(ph.start);}
     }
     data.entry_rate = !opt.no_entry;
-    data.mixed_at_stages = opt.stage_only; // thrust bounds at the stage points only, separation at the nodes only
+    data.mixed_at_stages = opt.stage_only; // the thrust bounds at the stage points only
     if (opt.hold_perigee && data.science.size() >= 2) { // join the first two science windows through perigee
       data.science[0].second = data.science[1].second;
       data.science.erase(data.science.begin() + 1);
