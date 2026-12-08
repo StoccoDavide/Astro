@@ -15,7 +15,7 @@
 //
 //   example_proba3_ocp <output_dir> [--formulation=A|Afuel|Acart|B1|B2] [--model=M0|M1] [--NE=120]
 //                      [--orbits=2] [--resize-orbit=2] [--resize-min=20] [--cold] [--hold-perigee] [--no-entry]
-//                      [--tol=1e-8] [--max-iter=3000] [--loose] [--penalty=1e4] [--stage-path]
+//                      [--tol=1e-8] [--max-iter=3000] [--loose] [--penalty=1e4] [--stage-path] [--stage-only]
 //                      [--coarse=NE] [--warm=<dir>] [--ipopt=name:value]
 //
 // Formulations: A, the index-2 DAE in quaternionic elements; Acart, the same DAE in Cartesian
@@ -24,8 +24,10 @@
 // eccentric anomaly (NE intervals per orbit), each phase meshed separately, with 20 intervals in
 // each resize window. --cold starts from the free-flight orbits (no alignment in the guess);
 // --hold-perigee joins the first two science windows through perigee (the negative check);
-// --stage-path imposes the thrust bounds also at the stage points; Afuel is A with the fuel cost
-// (the thrust bounds of the fuel at the stage points); --coarse=NE first solves a coarser
+// --stage-path imposes the path constraints (thrust bounds) also at the stage points; --stage-only imposes
+// the thrust bounds (mixed constraints) at the stage points only and the separation (a pure state
+// constraint) at the nodes only (a lower cost, but slower to converge); Afuel is A with the fuel cost
+// (and --stage-path); --coarse=NE first solves a coarser
 // mesh; --warm=<dir> starts from a previous solution; --ipopt=name:value sets any IPOPT option (its type
 // is inferred from the value). Output:
 // <output_dir>/nodes.csv (one row per node and stage point) and <output_dir>/summary.json.
@@ -116,6 +118,7 @@ namespace
     Real resize_min{20.0};
     Integer max_iter{3000};
     bool stage_path{false}; // impose the path constraints (thrust bounds) also at the stage points
+    bool stage_only{false}; // the thrust bounds at the stage points only, the separation at the nodes only
     bool strict{true}; // only an optimal solution at the tolerance (--loose: also an acceptable one)
     Integer coarse{0};       // mesh continuation: NE of the coarse mesh (0: none)
     std::string warm;        // warm start: the directory of a previous solution
@@ -229,6 +232,7 @@ namespace
       if (ph.kind == 3) {resize_starts.push_back(ph.start);}
     }
     data.entry_rate = !opt.no_entry;
+    data.mixed_at_stages = opt.stage_only; // thrust bounds at the stage points only, separation at the nodes only
     if (opt.hold_perigee && data.science.size() >= 2) { // join the first two science windows through perigee
       data.science[0].second = data.science[1].second;
       data.science.erase(data.science.begin() + 1);
@@ -477,7 +481,7 @@ namespace
 
     NLP nlp(problem, tableau, mesh);
     nlp.enable_scaling(); // the nominal magnitudes of InertialAlignment (offsets, forces, resize rates)
-    if (opt.stage_path || Problem::FUEL) {nlp.enable_stage_path();} // the fuel bounds are at the stage points only
+    if (opt.stage_path || opt.stage_only || Problem::FUEL) {nlp.enable_stage_path();} // the fuel bounds are at the stage points only
     {
       Eigen::VectorXd const z0{guess_vector(nlp, mesh, xg, ug)};
       nlp.guess(z0);
@@ -651,6 +655,7 @@ int main(int argc, char ** argv)
     else if (a.starts_with("--resize-min=")) {opt.resize_min = std::stod(value());}
     else if (a.starts_with("--max-iter=")) {opt.max_iter = std::stoi(value());}
     else if (a == "--stage-path") {opt.stage_path = true;}
+    else if (a == "--stage-only") {opt.stage_only = true;}
     else if (a == "--strict") {opt.strict = true;}
     else if (a == "--loose") {opt.strict = false;}
     else if (a.starts_with("--coarse=")) {opt.coarse = std::stoi(value());}

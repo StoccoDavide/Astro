@@ -59,6 +59,7 @@ namespace Astro
       Real trust{INFTY};           /**< Relative box on the elements p, f, g of the coronagraph around their initial values. */
       std::vector<std::pair<Real, Real>> science; /**< Science windows, where the alignment holds. */
       bool entry_rate{true}; /**< Impose a zero alignment rate at the first node of each science window. */
+      bool mixed_at_stages{false}; /**< The thrust bounds (mixed constraints) at the stage points only, the separation (a pure state constraint) at the nodes only: the transcription must impose the path constraints at the stage points. */
       std::array<std::pair<Real, Real>, 2> resize{{{-2.0, -1.0}, {-2.0, -1.0}}}; /**< Shrink and expand windows. */
     };
 
@@ -739,20 +740,21 @@ namespace Astro
       VectorX path_constraints_upper() const override
       {
         VectorX g(VectorX::Zero(Sizes::NG));
-        g(0) = g(1) = 1.0;
+        g(0) = g(1) = this->m_data.mixed_at_stages ? INFTY : 1.0; // with mixed_at_stages, at the stage points only
         Real const L{this->m_data.baseline};
         g(2) = std::isfinite(this->m_data.distance_max) ? Power2(this->m_data.distance_max/L) : INFTY;
         if constexpr (FUEL) {g.tail(12).setConstant(INFTY);}
         return g;
       }
 
-      /** \return The path constraints lower bounds at the stage points: the thrust and distance bounds
-      * and, for Objective::FUEL, the thrust bounds of the fuel; the entry rate and the node alignment
-      * are conditions at the nodes. */
+      /** \return The path constraints lower bounds at the stage points: the thrust bounds, the
+      * separation (unless AlignmentData::mixed_at_stages, which keeps this pure state constraint at
+      * the nodes) and, for Objective::FUEL, the thrust bounds of the fuel; the entry rate and the node
+      * alignment are conditions at the nodes. */
       VectorX stage_path_constraints_lower() const override
       {
-        VectorX g{this->path_constraints_lower()};
-        g.segment(3, Sizes::NG0 - 3).setConstant(-INFTY);
+        VectorX g(VectorX::Constant(Sizes::NG, -INFTY));
+        if (!this->m_data.mixed_at_stages) {g(2) = this->path_constraints_lower()(2);}
         if constexpr (FUEL) {g.tail(12).setZero();}
         return g;
       }
@@ -760,9 +762,9 @@ namespace Astro
       /** \return The path constraints upper bounds at the stage points (see stage_path_constraints_lower()). */
       VectorX stage_path_constraints_upper() const override
       {
-        VectorX g{this->path_constraints_upper()};
-        g.segment(3, Sizes::NG0 - 3).setConstant(INFTY);
-        if constexpr (FUEL) {g.tail(12).setConstant(INFTY);}
+        VectorX g(VectorX::Constant(Sizes::NG, INFTY));
+        g(0) = g(1) = 1.0;
+        if (!this->m_data.mixed_at_stages) {g(2) = this->path_constraints_upper()(2);}
         return g;
       }
 
